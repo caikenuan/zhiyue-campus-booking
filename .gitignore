@@ -23,3 +23,6 @@ deploy/certbot/www/*
 /*.docx
 /*.pdf
 /*.html
+
+# 本地生成的离线部署包
+dist-packages/
