@@ -59,6 +59,20 @@
   word-break: break-all;
 }
 
+.checkin-photo {
+  width: 100%;
+  height: 420rpx;
+  border-radius: 16rpx;
+  background: #f3f4f6;
+  display: block;
+}
+
+.photo-tip {
+  margin-top: 12rpx;
+  font-size: 22rpx;
+  text-align: center;
+}
+
 .qr-card {
   text-align: center;
 }

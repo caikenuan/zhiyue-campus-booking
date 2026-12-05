@@ -74,6 +74,7 @@ Page({
           durationLabel: durationText(minutes),
           createdAtText: String(raw.createdAt || '').slice(0, 16),
           checkedInText: raw.checkedInAt ? String(raw.checkedInAt).slice(0, 16) : '',
+          checkinPhotoUrl: raw.checkinPhotoUrl || '',
           cancelReason: raw.cancelReason || '',
         });
         that.setData({
@@ -201,6 +202,12 @@ Page({
           });
       },
     });
+  },
+
+  previewPhoto() {
+    const url = this.data.booking.checkinPhotoUrl;
+    if (!url) return;
+    wx.previewImage({ urls: [url], current: url });
   },
 
   goCredit() {

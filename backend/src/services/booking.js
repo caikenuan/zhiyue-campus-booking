@@ -44,6 +44,8 @@ function mapBooking(row) {
     source: row.source,
     qrToken: row.qr_token,
     checkedInAt: row.checked_in_at,
+    checkinPhotoUrl: row.checkin_photo_url || null,
+    checkinMethod: row.checkin_method || null,
     cancelledAt: row.cancelled_at,
     cancelReason: row.cancel_reason,
     renewedFromId: row.renewed_from_id ? Number(row.renewed_from_id) : null,
@@ -54,10 +56,12 @@ function mapBooking(row) {
 
 const BOOKING_SELECT = `
   SELECT b.*, u.name AS user_name, u.student_no,
-         r.name AS resource_name, r.building, r.room, r.type AS resource_type
+         r.name AS resource_name, r.building, r.room, r.type AS resource_type,
+         c.photo_url AS checkin_photo_url, c.method AS checkin_method
     FROM bookings b
     JOIN users u ON u.id = b.user_id
     JOIN resources r ON r.id = b.resource_id
+    LEFT JOIN checkins c ON c.booking_id = b.id
 `;
 
 export async function getBookingRow(executor, bookingId) {

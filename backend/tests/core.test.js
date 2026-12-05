@@ -286,6 +286,9 @@ test('学院管理员可访问仪表盘和规则', async () => {
 test('场地管理员可对本场地预约辅助签到（未开始则拒绝）', async () => {
   const booking = await api('/bookings/1', { token: managerToken });
   assert.equal(booking.status, 200);
+  // 详情必须始终返回签到照片字段（未签到时为 null），否则小程序无法展示照片。
+  assert.ok(Object.prototype.hasOwnProperty.call(booking.data.booking, 'checkinPhotoUrl'));
+  assert.equal(booking.data.booking.checkinPhotoUrl, null);
 
   const result = await api('/admin/bookings/1/assisted-checkin', {
     method: 'POST',

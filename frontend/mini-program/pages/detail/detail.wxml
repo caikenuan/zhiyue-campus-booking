@@ -38,6 +38,17 @@
       </view>
     </view>
 
+    <view wx:if="{{booking.checkinPhotoUrl}}" class="card">
+      <view class="section-title">签到照片</view>
+      <image
+        class="checkin-photo"
+        src="{{booking.checkinPhotoUrl}}"
+        mode="aspectFill"
+        bindtap="previewPhoto"
+      />
+      <view class="muted photo-tip">点击图片查看大图</view>
+    </view>
+
     <view wx:if="{{qr}}" class="card qr-card">
       <view class="section-title" style="text-align: center;">签到二维码</view>
       <image class="qr-image" src="{{qr}}" mode="widthFix" />
