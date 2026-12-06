@@ -11,6 +11,7 @@ import {
   getBookingDetail,
   listMyBookings,
   renewBooking,
+  rescheduleBooking,
 } from '../services/booking.js';
 
 const router = Router();
@@ -18,6 +19,13 @@ router.use(authRequired);
 
 const createSchema = z.object({
   resourceId: z.coerce.number().int().positive(),
+  startAt: z.string().min(1),
+  endAt: z.string().min(1),
+  // 座位在 service 层强制要求；这里保留可选，让时间/停权等错误优先返回。
+  seatId: z.coerce.number().int().positive().optional().nullable(),
+});
+
+const rescheduleSchema = z.object({
   startAt: z.string().min(1),
   endAt: z.string().min(1),
 });
@@ -63,6 +71,7 @@ router.post('/', validate(createSchema), asyncHandler(async (req, res) => {
     resourceId: req.body.resourceId,
     startAt: req.body.startAt,
     endAt: req.body.endAt,
+    seatId: req.body.seatId || null,
   });
   res.status(201).json({ booking });
 }));
@@ -90,6 +99,14 @@ router.post('/:id/cancel', validate(cancelSchema), asyncHandler(async (req, res)
 router.post('/:id/renew', validate(renewSchema), asyncHandler(async (req, res) => {
   const booking = await renewBooking(req.user, req.params.id, req.body.newEndAt);
   res.status(201).json({ booking });
+}));
+
+router.post('/:id/reschedule', validate(rescheduleSchema), asyncHandler(async (req, res) => {
+  const booking = await rescheduleBooking(req.user, req.params.id, {
+    startAt: req.body.startAt,
+    endAt: req.body.endAt,
+  });
+  res.json({ booking });
 }));
 
 router.post('/:id/checkin', validate(checkinPhotoSchema), asyncHandler(async (req, res) => {

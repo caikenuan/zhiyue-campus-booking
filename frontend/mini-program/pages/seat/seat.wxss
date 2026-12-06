@@ -1,0 +1,175 @@
+.seat-page {
+  padding-bottom: 150rpx;
+}
+
+.seat-head {
+  position: relative;
+}
+
+.refresh-link {
+  position: absolute;
+  right: 28rpx;
+  bottom: 24rpx;
+  color: #2563eb;
+  font-size: 22rpx;
+}
+
+.area-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  margin: 0 4rpx 18rpx;
+}
+
+.area-chip {
+  padding: 8rpx 18rpx;
+  border-radius: 999rpx;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 21rpx;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18rpx;
+  padding-bottom: 20rpx;
+  border-bottom: 1rpx solid #f1f5f9;
+  margin-bottom: 22rpx;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  color: #6b7280;
+  font-size: 22rpx;
+}
+
+.legend-dot {
+  width: 22rpx;
+  height: 22rpx;
+  border-radius: 7rpx;
+}
+
+.dot-free {
+  background: #dcfce7;
+  border: 2rpx solid #16a34a;
+}
+
+.dot-occupied {
+  background: #fee2e2;
+  border: 2rpx solid #dc2626;
+}
+
+.dot-selected {
+  background: #2563eb;
+  border: 2rpx solid #1d4ed8;
+}
+
+.dot-disabled {
+  background: #e5e7eb;
+  border: 2rpx solid #d1d5db;
+}
+
+.stage {
+  text-align: center;
+  color: #9ca3af;
+  font-size: 21rpx;
+  letter-spacing: 4rpx;
+  padding: 6rpx 0 18rpx;
+}
+
+.stage-back {
+  padding: 18rpx 0 4rpx;
+}
+
+.seat-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14rpx;
+  min-width: 0;
+}
+
+.row-label {
+  width: 90rpx;
+  flex-shrink: 0;
+  color: #9ca3af;
+  font-size: 20rpx;
+}
+
+.seat-grid {
+  display: grid;
+  gap: 10rpx;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.seat {
+  height: 68rpx;
+  border-radius: 12rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 2rpx solid transparent;
+}
+
+.seat-code {
+  font-size: 20rpx;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.seat-free {
+  background: #dcfce7;
+  border-color: #16a34a;
+  color: #166534;
+}
+
+.seat-occupied {
+  background: #fee2e2;
+  border-color: #dc2626;
+  color: #991b1b;
+}
+
+.seat-disabled {
+  background: #e5e7eb;
+  border-color: #d1d5db;
+  color: #9ca3af;
+}
+
+.seat-selected {
+  background: #2563eb;
+  border-color: #1d4ed8;
+  color: #ffffff;
+  box-shadow: 0 4rpx 12rpx rgba(37, 99, 235, 0.35);
+}
+
+.selected-card {
+  margin-bottom: 20rpx;
+}
+
+.selected-info {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  margin-top: 12rpx;
+}
+
+.selected-code {
+  font-size: 38rpx;
+  font-weight: 800;
+  color: #1d4ed8;
+}
+
+.selected-empty {
+  margin-top: 12rpx;
+  color: #9ca3af;
+  font-size: 25rpx;
+}
+
+.confirm-seat-btn {
+  width: 100%;
+}

@@ -1,8 +1,10 @@
+const app = getApp();
 const { get, post, showError } = require('../../utils/request');
-const { ensureLogin, dateLabel, shortDateTime } = require('../../utils/util');
+const { ensureLogin, today, tomorrow, dateLabel, typeLabel } = require('../../utils/util');
 
 const STEP_MINUTES = 30;
 const MAX_MINUTES = 240;
+const DEFAULT_MINUTES = 120;
 
 function pad(value) {
   return value < 10 ? '0' + value : String(value);
@@ -32,121 +34,339 @@ function durationText(minutes) {
 
 Page({
   data: {
+    mode: 'create',
+    bookingId: null,
     resourceId: null,
-    date: '',
-    dateLabel: '',
-    segmentStart: '',
-    segmentEnd: '',
     resource: {},
+    date: '',
+    dateTabs: [],
+    loading: true,
+    segments: [],
     startOptions: [],
     startIndex: 0,
     durationOptions: [],
     durationIndex: 0,
+    selectedSeat: null,
+    seatRequired: false,
+    originalBooking: {},
     summary: '',
+    confirm: {},
+    noticeVisible: false,
     submitting: false,
   },
 
   onLoad(options) {
     if (!ensureLogin()) return;
-    const segmentStart = decodeURIComponent(options.segmentStart || '');
-    const segmentEnd = decodeURIComponent(options.segmentEnd || '');
+    const mode = options.mode === 'reschedule' ? 'reschedule' : 'create';
+    const dateText = options.date || today();
     this.setData({
-      resourceId: options.resourceId,
-      date: options.date,
-      dateLabel: dateLabel(options.date),
-      segmentStart: segmentStart,
-      segmentEnd: segmentEnd,
+      mode: mode,
+      bookingId: options.bookingId || null,
+      resourceId: options.resourceId || null,
+      date: dateText,
+      dateTabs: [
+        { value: today(), label: '今天', short: today().slice(5) },
+        { value: tomorrow(), label: '明天', short: tomorrow().slice(5) },
+      ],
+      noticeVisible: mode === 'create' && !app.globalData.bookingNoticeShown,
     });
-    this.buildStartOptions();
-    this.loadResource();
+    wx.setNavigationBarTitle({ title: mode === 'reschedule' ? '改签预约' : '预约场地' });
+
+    if (mode === 'reschedule') {
+      this.loadRescheduleBooking(options.bookingId);
+    } else {
+      this.loadResource();
+      this.loadAvailability(dateText, decodeURIComponent(options.segmentStart || ''));
+    }
   },
 
-  loadResource() {
+  onPullDownRefresh() {
     const that = this;
-    get('/resources/' + this.data.resourceId)
+    this.loadAvailability(this.data.date).finally(function () {
+      wx.stopPullDownRefresh();
+    });
+  },
+
+  loadRescheduleBooking(bookingId) {
+    const that = this;
+    this.setData({ loading: true });
+    get('/bookings/' + bookingId)
       .then(function (data) {
-        that.setData({ resource: data.resource });
+        const booking = data.booking;
+        const startDate = String(booking.startAt).slice(0, 10);
+        that.setData({
+          resourceId: booking.resourceId,
+          resource: {
+            name: booking.resourceName,
+            building: booking.building,
+            room: booking.room,
+            type: booking.resourceType,
+            typeLabel: typeLabel(booking.resourceType),
+          },
+          date: startDate,
+          originalBooking: booking,
+          selectedSeat: booking.seatId
+            ? {
+                id: booking.seatId,
+                code: booking.seatCode,
+                area: booking.seatArea,
+                status: 'AVAILABLE',
+              }
+            : null,
+        });
+        const originalMinutes = Math.round(
+          (toDate(booking.endAt).getTime() - toDate(booking.startAt).getTime()) / 60000,
+        );
+        return that.loadAvailability(
+          startDate,
+          String(booking.startAt).slice(11, 16),
+          originalMinutes,
+        );
       })
       .catch(function (error) {
         showError(error);
       });
   },
 
-  buildStartOptions() {
-    const startTime = toDate(this.data.segmentStart).getTime();
-    const endTime = toDate(this.data.segmentEnd).getTime();
-    const options = [];
-    for (let cursor = startTime; cursor + STEP_MINUTES * 60000 <= endTime; cursor += STEP_MINUTES * 60000) {
-      const start = new Date(cursor);
-      options.push({
-        value: formatDateTime(start),
-        label: timeText(start),
-        timestamp: cursor,
+  loadResource() {
+    const that = this;
+    get('/resources/' + this.data.resourceId)
+      .then(function (data) {
+        that.setData({
+          resource: Object.assign({}, data.resource, {
+            typeLabel: typeLabel(data.resource.type),
+          }),
+        });
+      })
+      .catch(function (error) {
+        showError(error);
       });
-    }
-    this.setData({ startOptions: options, startIndex: 0 });
-    this.rebuildDurations(0);
   },
 
-  rebuildDurations(index) {
-    const start = this.data.startOptions[index];
-    if (!start) return;
-    const endTime = toDate(this.data.segmentEnd).getTime();
-    const remaining = Math.floor((endTime - start.timestamp) / 60000);
+  loadAvailability(dateText, preferredStart, preferredMinutes) {
+    const that = this;
+    this.setData({ loading: true, date: dateText, segments: [] });
+    return get('/resources/' + this.data.resourceId + '/availability', { date: dateText })
+      .then(function (data) {
+        const segments = (data.segments || []).map(function (segment) {
+          return {
+            start: segment.start,
+            end: segment.end,
+            startTime: segment.startTime,
+            endTime: segment.endTime,
+          };
+        });
+        const options = [];
+        segments.forEach(function (segment) {
+          const segmentStart = toDate(segment.start).getTime();
+          const segmentEnd = toDate(segment.end).getTime();
+          for (
+            let cursor = segmentStart;
+            cursor + STEP_MINUTES * 60000 <= segmentEnd;
+            cursor += STEP_MINUTES * 60000
+          ) {
+            const start = new Date(cursor);
+            options.push({
+              value: formatDateTime(start),
+              label: timeText(start),
+              timestamp: cursor,
+              maxMinutes: Math.min(MAX_MINUTES, Math.round((segmentEnd - cursor) / 60000)),
+            });
+          }
+        });
+
+        let startIndex = 0;
+        if (preferredStart) {
+          const found = options.findIndex(function (item) {
+            return item.value.slice(11, 16) === preferredStart;
+          });
+          if (found >= 0) startIndex = found;
+        }
+        that.setData({
+          segments: segments,
+          startOptions: options,
+          startIndex: startIndex,
+          seatRequired: Number(data.seatCount || 0) > 0,
+          selectedSeat: that.data.mode === 'reschedule' ? that.data.selectedSeat : null,
+        });
+        that.rebuildDurations(startIndex, preferredMinutes);
+      })
+      .catch(function (error) {
+        showError(error);
+      })
+      .finally(function () {
+        that.setData({ loading: false });
+      });
+  },
+
+  rebuildDurations(startIndex, preferredMinutes) {
+    const start = this.data.startOptions[startIndex];
+    if (!start) {
+      this.setData({ durationOptions: [], durationIndex: 0, summary: '', confirm: {} });
+      return;
+    }
     const options = [];
-    for (let minutes = STEP_MINUTES; minutes <= MAX_MINUTES && minutes <= remaining; minutes += STEP_MINUTES) {
+    for (
+      let minutes = STEP_MINUTES;
+      minutes <= start.maxMinutes && minutes <= MAX_MINUTES;
+      minutes += STEP_MINUTES
+    ) {
       options.push({
         minutes: minutes,
         label: durationText(minutes),
         end: formatDateTime(new Date(start.timestamp + minutes * 60000)),
       });
     }
-    this.setData({ durationOptions: options, durationIndex: 0 });
-    this.updateSummary(index, 0);
+    let durationIndex = 0;
+    if (preferredMinutes) {
+      const found = options.findIndex(function (item) { return item.minutes === preferredMinutes; });
+      if (found >= 0) durationIndex = found;
+    } else {
+      const twoHours = options.findIndex(function (item) { return item.minutes === DEFAULT_MINUTES; });
+      durationIndex = twoHours >= 0 ? twoHours : Math.max(0, options.length - 1);
+    }
+    this.setData({ durationOptions: options, durationIndex: durationIndex });
+    this.updateConfirm(startIndex, durationIndex);
   },
 
-  updateSummary(startIndex, durationIndex) {
+  updateConfirm(startIndex, durationIndex) {
     const start = this.data.startOptions[startIndex];
     const duration = this.data.durationOptions[durationIndex];
+    const seat = this.data.selectedSeat;
     if (!start || !duration) {
-      this.setData({ summary: '' });
+      this.setData({ summary: '', confirm: {} });
       return;
     }
+    const time = start.label + ' - ' + duration.end.slice(11, 16);
+    const confirm = {
+      resourceName: this.data.resource.name || '场地',
+      location: (this.data.resource.building || '') + ' ' + (this.data.resource.room || ''),
+      dateText: dateLabel(this.data.date) + ' ' + this.data.date,
+      timeText: time,
+      seatText: seat
+        ? seat.code + (seat.area ? ' · ' + seat.area : '')
+        : (this.data.mode === 'reschedule' ? '整场预约（无固定座位）' : (this.data.seatRequired ? '未选择' : '无需选座')),
+    };
     this.setData({
-      summary:
-        dateLabel(this.data.date) + ' ' + start.label + ' - ' +
-        shortDateTime(duration.end).slice(11, 16) + ' · ' + duration.label,
+      summary: confirm.dateText + ' ' + time + (seat ? ' · 座位 ' + seat.code : ''),
+      confirm: confirm,
     });
+  },
+
+  setDate(event) {
+    const dateText = event.currentTarget.dataset.date;
+    if (dateText === this.data.date) return;
+    if (this.data.mode === 'create') {
+      this.setData({ selectedSeat: null });
+    }
+    this.loadAvailability(dateText);
   },
 
   setStart(event) {
     const index = Number(event.currentTarget.dataset.index);
-    this.setData({ startIndex: index });
+    this.setData({
+      startIndex: index,
+      selectedSeat: this.data.mode === 'create' ? null : this.data.selectedSeat,
+    });
     this.rebuildDurations(index);
   },
 
   setDuration(event) {
     const index = Number(event.currentTarget.dataset.index);
-    this.setData({ durationIndex: index });
-    this.updateSummary(this.data.startIndex, index);
+    this.setData({
+      durationIndex: index,
+      selectedSeat: this.data.mode === 'create' ? null : this.data.selectedSeat,
+    });
+    this.updateConfirm(this.data.startIndex, index);
   },
+
+  currentSelection() {
+    const start = this.data.startOptions[this.data.startIndex];
+    const duration = this.data.durationOptions[this.data.durationIndex];
+    if (!start || !duration) return null;
+    return { start: start, duration: duration };
+  },
+
+  chooseSeat() {
+    const selected = this.currentSelection();
+    if (!selected) {
+      wx.showToast({ title: '请先选择预约时间', icon: 'none' });
+      return;
+    }
+    if (this.data.mode === 'reschedule') {
+      wx.showToast({ title: '改签只调整时间，不更换座位', icon: 'none' });
+      return;
+    }
+    const that = this;
+    wx.navigateTo({
+      url:
+        '/pages/seat/seat?resourceId=' + this.data.resourceId +
+        '&date=' + this.data.date +
+        '&startAt=' + encodeURIComponent(selected.start.value) +
+        '&endAt=' + encodeURIComponent(selected.duration.end),
+      events: {
+        seatSelected: function (seat) {
+          that.setData({ selectedSeat: seat });
+          that.updateConfirm(that.data.startIndex, that.data.durationIndex);
+        },
+      },
+    });
+  },
+
+  acknowledgeNotice() {
+    app.globalData.bookingNoticeShown = true;
+    this.setData({ noticeVisible: false });
+  },
+
+  openNotice() {
+    this.setData({ noticeVisible: true });
+  },
+
+  noop() {},
 
   submit() {
     if (this.data.submitting) return;
-    const start = this.data.startOptions[this.data.startIndex];
-    const duration = this.data.durationOptions[this.data.durationIndex];
-    if (!start || !duration) return;
+    const selected = this.currentSelection();
+    if (!selected) {
+      wx.showToast({ title: '请先选择预约时间', icon: 'none' });
+      return;
+    }
+    if (this.data.mode === 'create' && this.data.seatRequired && !this.data.selectedSeat) {
+      wx.showToast({ title: '请先选择座位', icon: 'none' });
+      this.chooseSeat();
+      return;
+    }
 
     const that = this;
+    const payload = {
+      startAt: selected.start.value,
+      endAt: selected.duration.end,
+    };
     this.setData({ submitting: true });
-    post('/bookings', {
-      resourceId: Number(this.data.resourceId),
-      startAt: start.value,
-      endAt: duration.end,
-    })
+    const request = this.data.mode === 'reschedule'
+      ? post('/bookings/' + this.data.bookingId + '/reschedule', payload)
+      : post('/bookings', Object.assign({}, payload, {
+          resourceId: Number(this.data.resourceId),
+          seatId: this.data.selectedSeat ? this.data.selectedSeat.id : null,
+        }));
+
+    request
       .then(function (data) {
-        wx.showToast({ title: '预约成功', icon: 'success', duration: 800 });
+        wx.showToast({
+          title: that.data.mode === 'reschedule' ? '改签成功' : '预约成功',
+          icon: 'success',
+          duration: 800,
+        });
         setTimeout(function () {
+          if (that.data.mode === 'reschedule') {
+            const pages = getCurrentPages();
+            const previous = pages[pages.length - 2];
+            if (previous && typeof previous.loadDetail === 'function') {
+              previous.loadDetail();
+            }
+            wx.navigateBack();
+            return;
+          }
           wx.redirectTo({ url: '/pages/detail/detail?id=' + data.booking.id });
         }, 800);
       })

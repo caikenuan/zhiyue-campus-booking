@@ -30,6 +30,7 @@ export async function releaseExpiredBookings() {
       );
       if (result.affectedRows !== 1) continue;
       await connection.query('DELETE FROM booking_slots WHERE booking_id = ?', [booking.id]);
+      await connection.query('DELETE FROM seat_slots WHERE booking_id = ?', [booking.id]);
       await recordNoShow(connection, {
         userId: booking.user_id,
         bookingId: booking.id,
@@ -60,6 +61,7 @@ export async function completeFinishedBookings() {
       );
       if (result.affectedRows !== 1) continue;
       await connection.query('DELETE FROM booking_slots WHERE booking_id = ?', [booking.id]);
+      await connection.query('DELETE FROM seat_slots WHERE booking_id = ?', [booking.id]);
       await writeLog(connection, {
         actorId: null,
         action: 'BOOKING_COMPLETED',

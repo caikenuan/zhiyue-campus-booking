@@ -1,14 +1,69 @@
-<view class="page">
-  <view class="card">
-    <view class="title">{{resource.name || '场地'}}</view>
+<view class="page booking-page">
+  <!-- 预约须知：首次进入预约流程弹出，选择日期/时段/座位不重复弹 -->
+  <view wx:if="{{noticeVisible}}" class="notice-mask" catchtouchmove="noop">
+    <view class="notice-panel">
+      <view class="notice-header">
+        <view class="notice-title">预约须知</view>
+        <view class="notice-sub">请先阅读以下规则，避免预约失败或产生违约</view>
+      </view>
+      <scroll-view scroll-y class="notice-body">
+        <view class="notice-item">
+          <text class="notice-key">预约时长：</text>默认 2 小时，可按 30 分钟调整，单笔最长 4 小时；仅可预约今天和明天。
+        </view>
+        <view class="notice-item">
+          <text class="notice-key">选择座位：</text>每笔预约需选择 1 个座位，先选日期和起止时间，再选择座位；座位状态以实时数据为准，已被预约的座位不能选择。
+        </view>
+        <view class="notice-item">
+          <text class="notice-key">改签规则：</text>每笔预约最多改签 1 次，只能调整使用时间，不能更换座位；<text class="notice-strong">预约开始前 1 小时内不允许改签</text>。
+        </view>
+        <view class="notice-item">
+          <text class="notice-key">取消规则：</text><text class="notice-strong">预约开始前可以取消，取消后座位立即释放</text>；预约开始后不能取消，未在开始后 15 分钟内签到，系统将自动释放座位并记 1 次违约。
+        </view>
+        <view class="notice-item">
+          <text class="notice-key">违约说明：</text>30 天内累计 3 次违约将暂停预约 7 天；如对处理结果有异议，可在「我的 - 我的信用」提交申诉。
+        </view>
+      </scroll-view>
+      <button class="notice-btn" bindtap="acknowledgeNotice">我知道了</button>
+    </view>
+  </view>
+
+  <view class="card head-card">
+    <view class="between">
+      <view class="title">{{resource.name || '场地'}}</view>
+      <view wx:if="{{mode === 'reschedule'}}" class="tag tag-orange">改签</view>
+    </view>
     <view class="muted" style="margin-top: 10rpx;">
-      {{resource.building}} {{resource.room}} · {{dateLabel}} {{date}}
+      {{resource.building}} {{resource.room}} · {{resource.typeLabel || ''}}
+    </view>
+    <view class="notice-link" bindtap="openNotice">查看预约须知 ›</view>
+  </view>
+
+  <view wx:if="{{mode === 'reschedule'}}" class="card reschedule-tip">
+    <view class="section-title" style="margin-bottom: 8rpx;">改签时间</view>
+    <view class="muted">座位保持不变：{{selectedSeat.code || '整场预约'}}。每笔预约只能改签 1 次。</view>
+  </view>
+
+  <view class="date-tabs">
+    <view
+      wx:for="{{dateTabs}}"
+      wx:key="value"
+      class="date-tab {{date === item.value ? 'date-tab-active' : ''}}"
+      bindtap="setDate"
+      data-date="{{item.value}}"
+    >
+      <view class="date-label">{{item.label}}</view>
+      <view class="date-value">{{item.short}}</view>
     </view>
   </view>
 
   <view class="card">
-    <view class="section-title">开始时间</view>
-    <view class="chip-grid">
+    <view class="between" style="margin-bottom: 16rpx;">
+      <view class="section-title" style="margin-bottom: 0;">开始时间</view>
+      <view class="muted">30 分钟一档</view>
+    </view>
+    <view wx:if="{{loading}}" class="empty">加载可用时段...</view>
+    <view wx:elif="{{startOptions.length === 0}}" class="empty">当天没有可约时段，请切换日期</view>
+    <view wx:else class="chip-grid">
       <view
         wx:for="{{startOptions}}"
         wx:key="value"
@@ -20,8 +75,12 @@
   </view>
 
   <view class="card">
-    <view class="section-title">使用时长</view>
-    <view class="chip-grid">
+    <view class="between" style="margin-bottom: 16rpx;">
+      <view class="section-title" style="margin-bottom: 0;">使用时长</view>
+      <view class="muted">默认 2 小时，最长 4 小时</view>
+    </view>
+    <view wx:if="{{durationOptions.length === 0}}" class="empty">请先选择开始时间</view>
+    <view wx:else class="chip-grid">
       <view
         wx:for="{{durationOptions}}"
         wx:key="minutes"
@@ -30,18 +89,67 @@
         data-index="{{index}}"
       >{{item.label}}</view>
     </view>
-    <view class="muted" style="margin-top: 14rpx;">单笔最长 4 小时，30 分钟起约</view>
+  </view>
+
+  <view class="card seat-card">
+    <view class="between">
+      <view class="section-title" style="margin-bottom: 0;">选择座位</view>
+      <view wx:if="{{mode === 'create' && seatRequired}}" class="muted">每笔预约 1 个座位</view>
+    </view>
+    <block wx:if="{{selectedSeat}}">
+      <view class="seat-chosen">
+        <view class="seat-chosen-code">{{selectedSeat.code}}</view>
+        <view class="seat-chosen-meta">
+          <view>{{selectedSeat.area || '座位'}}</view>
+          <view class="muted">第 {{selectedSeat.row}} 排第 {{selectedSeat.col}} 列</view>
+        </view>
+        <button
+          wx:if="{{mode === 'create'}}"
+          class="btn-ghost btn-small"
+          bindtap="chooseSeat"
+        >重新选择</button>
+      </view>
+    </block>
+    <block wx:elif="{{mode === 'reschedule'}}">
+      <view class="seat-empty">当前预约为整场预约，无固定座位</view>
+    </block>
+    <block wx:elif="{{seatRequired}}">
+      <view class="seat-empty">还没有选择座位</view>
+      <button class="btn-primary choose-seat-btn" bindtap="chooseSeat">去选择座位</button>
+    </block>
+    <block wx:else>
+      <view class="seat-empty">该场地无需选座，确认时间后即可提交</view>
+    </block>
   </view>
 
   <view class="summary-card">
-    <view class="muted">预约信息</view>
-    <view class="summary-text">{{summary}}</view>
+    <view class="summary-title">{{mode === 'reschedule' ? '改签信息确认' : '预约信息确认'}}</view>
+    <view class="summary-row">
+      <text class="summary-label">场地</text>
+      <text>{{confirm.resourceName || '-'}}</text>
+    </view>
+    <view class="summary-row">
+      <text class="summary-label">位置</text>
+      <text>{{confirm.location || '-'}}</text>
+    </view>
+    <view class="summary-row">
+      <text class="summary-label">日期</text>
+      <text>{{confirm.dateText || '-'}}</text>
+    </view>
+    <view class="summary-row">
+      <text class="summary-label">时间</text>
+      <text>{{confirm.timeText || '-'}}</text>
+    </view>
+    <view class="summary-row">
+      <text class="summary-label">座位</text>
+      <text>{{confirm.seatText || '-'}}</text>
+    </view>
   </view>
 
   <button
     class="btn-primary submit-btn"
     bindtap="submit"
     loading="{{submitting}}"
-    disabled="{{submitting || !summary}}"
-  >确认预约</button>
+    disabled="{{submitting || !confirm.timeText || (mode === 'create' && seatRequired && !selectedSeat)}}"
+  >{{mode === 'reschedule' ? '确认改签' : '确认预约'}}</button>
 </view>

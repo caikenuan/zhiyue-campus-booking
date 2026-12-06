@@ -75,6 +75,17 @@
   border-bottom: none;
 }
 
+.menu-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.menu-sub {
+  color: #9ca3af;
+  font-size: 22rpx;
+}
+
 .menu-arrow {
   color: #9ca3af;
   font-size: 34rpx;

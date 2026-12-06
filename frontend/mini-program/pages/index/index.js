@@ -83,10 +83,10 @@ Page({
   },
 
   goBookings() {
-    wx.switchTab({ url: '/pages/bookings/bookings' });
+    wx.navigateTo({ url: '/pages/bookings/bookings' });
   },
 
   goCredit() {
-    wx.switchTab({ url: '/pages/credit/credit' });
+    wx.navigateTo({ url: '/pages/credit/credit' });
   },
 });

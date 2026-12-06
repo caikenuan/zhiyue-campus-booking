@@ -1,0 +1,144 @@
+.reserve-hero {
+  background: linear-gradient(135deg, #1e3a8a, #2563eb 62%, #0ea5e9);
+  border-radius: 26rpx;
+  padding: 34rpx 30rpx 28rpx;
+  color: #ffffff;
+  margin-bottom: 20rpx;
+  box-shadow: 0 12rpx 32rpx rgba(37, 99, 235, 0.24);
+}
+
+.hero-title {
+  font-size: 38rpx;
+  font-weight: 800;
+}
+
+.hero-sub {
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  opacity: 0.86;
+}
+
+.step-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 24rpx;
+}
+
+.step-pill {
+  padding: 10rpx 18rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 21rpx;
+}
+
+.step-active {
+  background: #ffffff;
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.ai-banner {
+  background: linear-gradient(135deg, #0f172a, #1e40af);
+  border-radius: 22rpx;
+  padding: 26rpx 28rpx;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 28rpx;
+}
+
+.ai-title {
+  font-size: 27rpx;
+  font-weight: 700;
+}
+
+.ai-sub {
+  margin-top: 8rpx;
+  font-size: 21rpx;
+  opacity: 0.78;
+}
+
+.ai-arrow {
+  font-size: 36rpx;
+  font-weight: 300;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16rpx;
+}
+
+.section-head .section-title {
+  margin-bottom: 0;
+}
+
+.filter-scroll {
+  white-space: nowrap;
+  margin-bottom: 18rpx;
+}
+
+.filter-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 12rpx;
+}
+
+.filter-chip {
+  padding: 12rpx 26rpx;
+  border-radius: 999rpx;
+  background: #ffffff;
+  color: #4b5563;
+  font-size: 24rpx;
+  border: 1rpx solid #e5e7eb;
+}
+
+.filter-chip-active {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+}
+
+.reserve-card {
+  padding: 28rpx;
+}
+
+.reserve-name {
+  font-size: 32rpx;
+  font-weight: 700;
+}
+
+.reserve-meta {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: #6b7280;
+}
+
+.reserve-footer {
+  margin-top: 20rpx;
+  padding-top: 18rpx;
+  border-top: 1rpx solid #f1f5f9;
+}
+
+.reserve-action {
+  color: #2563eb;
+  font-size: 25rpx;
+  font-weight: 700;
+}
+
+.venue-detail-link {
+  margin-top: 14rpx;
+  color: #9ca3af;
+  font-size: 22rpx;
+  text-align: right;
+}
+
+.rule-tip {
+  color: #9ca3af;
+  font-size: 22rpx;
+  line-height: 1.7;
+  padding: 10rpx 8rpx 30rpx;
+}

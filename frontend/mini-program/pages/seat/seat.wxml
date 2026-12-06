@@ -1,0 +1,65 @@
+<view class="page seat-page">
+  <view class="card seat-head">
+    <view class="between">
+      <view class="title">{{resourceName || '选择座位'}}</view>
+      <view class="tag tag-blue">{{availableCount}} / {{seatCount}} 可选</view>
+    </view>
+    <view class="muted" style="margin-top: 10rpx;">{{date}} · {{timeText}}</view>
+    <view class="refresh-link" bindtap="loadSeats">刷新座位状态</view>
+  </view>
+
+  <view wx:if="{{areas.length > 0}}" class="area-row">
+    <view wx:for="{{areas}}" wx:key="*this" class="area-chip">{{item}}</view>
+  </view>
+
+  <view class="card">
+    <view class="legend">
+      <view class="legend-item"><view class="legend-dot dot-free"></view><text>可选</text></view>
+      <view class="legend-item"><view class="legend-dot dot-occupied"></view><text>已预约</text></view>
+      <view class="legend-item"><view class="legend-dot dot-selected"></view><text>已选</text></view>
+      <view class="legend-item"><view class="legend-dot dot-disabled"></view><text>不可用</text></view>
+    </view>
+
+    <view wx:if="{{loading}}" class="empty">座位加载中...</view>
+    <view wx:elif="{{rows.length === 0}}" class="empty">该场地暂未配置座位，请返回直接提交预约</view>
+
+    <block wx:else>
+      <view class="stage">场地前方</view>
+      <view wx:for="{{rows}}" wx:key="index" class="seat-row">
+        <view class="row-label">第{{item.index}}排</view>
+        <view
+          class="seat-grid"
+          style="grid-template-columns: repeat({{layout.cols}}, minmax(0, 92rpx));"
+        >
+          <view
+            wx:for="{{item.seats}}"
+            wx:for-item="seat"
+            wx:key="id"
+            class="seat {{selectedId === seat.id ? 'seat-selected' : seat.status === 'AVAILABLE' ? 'seat-free' : seat.status === 'OCCUPIED' ? 'seat-occupied' : 'seat-disabled'}}"
+            bindtap="toggleSeat"
+            data-id="{{seat.id}}"
+            data-status="{{seat.status}}"
+          >
+            <view class="seat-code">{{seat.code}}</view>
+          </view>
+        </view>
+      </view>
+      <view class="stage stage-back">入口方向</view>
+    </block>
+  </view>
+
+  <view class="card selected-card">
+    <view class="muted">已选座位</view>
+    <view wx:if="{{selectedSeat}}" class="selected-info">
+      <view class="selected-code">{{selectedSeat.code}}</view>
+      <view class="muted">{{selectedSeat.area}} · 第 {{selectedSeat.row}} 排第 {{selectedSeat.col}} 列</view>
+    </view>
+    <view wx:else class="selected-empty">还没有选择座位，请点击绿色座位</view>
+  </view>
+
+  <button
+    class="btn-primary confirm-seat-btn"
+    bindtap="confirmSeat"
+    disabled="{{!selectedSeat}}"
+  >确认选择</button>
+</view>

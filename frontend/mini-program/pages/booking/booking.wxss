@@ -1,3 +1,56 @@
+.booking-page {
+  padding-bottom: 60rpx;
+}
+
+.head-card {
+  position: relative;
+}
+
+.notice-link {
+  margin-top: 16rpx;
+  color: #2563eb;
+  font-size: 23rpx;
+  font-weight: 600;
+}
+
+.reschedule-tip {
+  background: #fff7ed;
+  border: 1rpx solid #fed7aa;
+}
+
+.date-tabs {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 20rpx;
+}
+
+.date-tab {
+  flex: 1;
+  background: #ffffff;
+  border: 1rpx solid #e5e7eb;
+  border-radius: 18rpx;
+  padding: 18rpx 0;
+  text-align: center;
+}
+
+.date-tab-active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 8rpx 20rpx rgba(37, 99, 235, 0.22);
+}
+
+.date-label {
+  font-size: 27rpx;
+  font-weight: 700;
+}
+
+.date-value {
+  margin-top: 4rpx;
+  font-size: 21rpx;
+  opacity: 0.75;
+}
+
 .chip-grid {
   display: flex;
   flex-wrap: wrap;
@@ -20,6 +73,44 @@
   font-weight: 700;
 }
 
+.seat-card {
+  min-height: 120rpx;
+}
+
+.seat-chosen {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  margin-top: 18rpx;
+}
+
+.seat-chosen-code {
+  font-size: 40rpx;
+  font-weight: 800;
+  color: #1d4ed8;
+}
+
+.seat-chosen-meta {
+  flex: 1;
+  font-size: 25rpx;
+  color: #374151;
+}
+
+.seat-chosen button {
+  margin: 0;
+}
+
+.seat-empty {
+  margin-top: 18rpx;
+  color: #9ca3af;
+  font-size: 25rpx;
+}
+
+.choose-seat-btn {
+  width: 100%;
+  margin-top: 18rpx;
+}
+
 .summary-card {
   background: #eff6ff;
   border: 1rpx solid #bfdbfe;
@@ -28,13 +119,111 @@
   margin-bottom: 30rpx;
 }
 
-.summary-text {
-  margin-top: 10rpx;
-  font-size: 32rpx;
+.summary-title {
+  font-size: 28rpx;
   font-weight: 700;
-  color: #1d4ed8;
+  color: #1e40af;
+  margin-bottom: 14rpx;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 20rpx;
+  padding: 9rpx 0;
+  font-size: 25rpx;
+  color: #1f2937;
+}
+
+.summary-label {
+  color: #6b7280;
+  flex-shrink: 0;
+}
+
+.summary-row text:last-child {
+  text-align: right;
+  word-break: break-all;
 }
 
 .submit-btn {
   width: 100%;
+}
+
+.notice-mask {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(15, 23, 42, 0.55);
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40rpx;
+  box-sizing: border-box;
+}
+
+.notice-panel {
+  width: 100%;
+  max-width: 660rpx;
+  max-height: 78vh;
+  background: #ffffff;
+  border-radius: 28rpx;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24rpx 60rpx rgba(15, 23, 42, 0.28);
+}
+
+.notice-header {
+  padding: 34rpx 32rpx 20rpx;
+  border-bottom: 1rpx solid #f1f5f9;
+}
+
+.notice-title {
+  font-size: 36rpx;
+  font-weight: 800;
+  color: #111827;
+}
+
+.notice-sub {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: #6b7280;
+}
+
+.notice-body {
+  padding: 22rpx 32rpx;
+  height: 46vh;
+  box-sizing: border-box;
+}
+
+.notice-item {
+  font-size: 25rpx;
+  line-height: 1.75;
+  color: #374151;
+  margin-bottom: 20rpx;
+}
+
+.notice-key {
+  font-weight: 700;
+  color: #111827;
+}
+
+.notice-strong {
+  font-weight: 700;
+  color: #b91c1c;
+}
+
+.notice-btn {
+  margin: 0 32rpx 30rpx;
+  background: #2563eb;
+  color: #ffffff;
+  border-radius: 18rpx;
+  font-size: 30rpx;
+  font-weight: 700;
+  padding: 22rpx 0;
+  line-height: 1.2;
+  border: none;
 }

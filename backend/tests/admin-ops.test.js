@@ -65,10 +65,18 @@ async function login(studentNo, password) {
 }
 
 async function createBooking(resourceId, startAt, endAt) {
+  const date = startAt.slice(0, 10);
+  const seats = await api(
+    `/resources/${resourceId}/seats?date=${date}&startAt=${encodeURIComponent(startAt)}&endAt=${encodeURIComponent(endAt)}`,
+    { token: bookingStudentToken },
+  );
+  assert.equal(seats.status, 200, `查询座位失败：${JSON.stringify(seats.data)}`);
+  const seat = seats.data.seats.find((item) => item.status === 'AVAILABLE');
+  assert.ok(seat, `场地 ${resourceId} 在 ${startAt} 没有可用座位`);
   const { status, data } = await api('/bookings', {
     method: 'POST',
     token: bookingStudentToken,
-    body: { resourceId, startAt, endAt },
+    body: { resourceId, seatId: seat.id, startAt, endAt },
   });
   assert.equal(status, 201, `创建测试预约失败：${JSON.stringify(data)}`);
   return Number(data.booking.id);
@@ -296,7 +304,7 @@ test('A-07 预约审批：通过回到 PENDING，驳回释放时段，重复处�
   assert.equal(reject.data.booking.status, 'REJECTED');
 
   const [slots] = await pool.query(
-    'SELECT COUNT(*) AS count FROM booking_slots WHERE booking_id = ?',
+    'SELECT COUNT(*) AS count FROM seat_slots WHERE booking_id = ?',
     [bookings.reject],
   );
   assert.equal(Number(slots[0].count), 0);
