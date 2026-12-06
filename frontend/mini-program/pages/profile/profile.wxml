@@ -5,9 +5,26 @@
       <view class="user-name">{{user.name || '未登录'}}</view>
       <view class="user-meta">{{user.studentNo}} · {{roleLabel}}</view>
     </view>
-    <view wx:if="{{score !== null}}" class="score-badge">
+    <view wx:if="{{score !== null}}" class="score-badge" bindtap="goCredit">
       <view class="score-num">{{score}}</view>
       <view class="score-label">信用分</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="menu-row" bindtap="goBookings">
+      <view class="menu-main">
+        <text>我的预约</text>
+        <text class="menu-sub">查看、签到、改签与取消</text>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-row" bindtap="goCredit">
+      <view class="menu-main">
+        <text>我的信用</text>
+        <text class="menu-sub">信用分、违约记录与申诉</text>
+      </view>
+      <text class="menu-arrow">›</text>
     </view>
   </view>
 

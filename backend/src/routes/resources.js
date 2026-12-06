@@ -5,6 +5,7 @@ import { authRequired } from '../middleware/auth.js';
 import { AppError, ErrorCodes } from '../utils/errors.js';
 import { formatDate, parseDate } from '../utils/time.js';
 import { getAvailability, getResourceOrThrow } from '../services/availability.js';
+import { getSeatsForResource } from '../services/seats.js';
 
 const router = Router();
 router.use(authRequired);
@@ -71,6 +72,15 @@ router.get('/:id', asyncHandler(async (req, res) => {
       reason: row.reason,
     })),
   });
+}));
+
+router.get('/:id/seats', asyncHandler(async (req, res) => {
+  const data = await getSeatsForResource(req.params.id, {
+    date: req.query.date,
+    startAt: req.query.startAt,
+    endAt: req.query.endAt,
+  });
+  res.json(data);
 }));
 
 router.get('/:id/availability', asyncHandler(async (req, res) => {

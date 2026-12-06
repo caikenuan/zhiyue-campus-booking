@@ -46,7 +46,7 @@ Page({
           items: (data.items || []).map(function (booking) {
             return Object.assign(decorateBooking(booking), {
               canCheckin: booking.status === 'PENDING',
-              canCancel: booking.status === 'PENDING' || booking.status === 'CHECKED_IN',
+              canCancel: booking.status === 'PENDING',
             });
           }),
         });

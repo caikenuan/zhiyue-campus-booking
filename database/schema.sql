@@ -8,8 +8,10 @@ DROP TABLE IF EXISTS operation_logs;
 DROP TABLE IF EXISTS appeals;
 DROP TABLE IF EXISTS credit_records;
 DROP TABLE IF EXISTS checkins;
+DROP TABLE IF EXISTS seat_slots;
 DROP TABLE IF EXISTS booking_slots;
 DROP TABLE IF EXISTS bookings;
+DROP TABLE IF EXISTS seats;
 DROP TABLE IF EXISTS maintenance_windows;
 DROP TABLE IF EXISTS resource_managers;
 DROP TABLE IF EXISTS resources;
@@ -49,6 +51,22 @@ CREATE TABLE resources (
   PRIMARY KEY (id),
   KEY idx_resources_type (type),
   KEY idx_resources_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 场地座位：每个场地按行/列排布，seat_code 是现场可见的座位号（如 A01）。
+CREATE TABLE seats (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  resource_id BIGINT UNSIGNED NOT NULL,
+  seat_code VARCHAR(16) NOT NULL,
+  area VARCHAR(50) NOT NULL DEFAULT '普通区',
+  row_index INT NOT NULL,
+  col_index INT NOT NULL,
+  status ENUM('AVAILABLE', 'DISABLED') NOT NULL DEFAULT 'AVAILABLE',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_seats_resource_code (resource_id, seat_code),
+  KEY idx_seats_resource_layout (resource_id, row_index, col_index),
+  CONSTRAINT fk_seats_resource FOREIGN KEY (resource_id) REFERENCES resources (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE resource_managers (
@@ -91,6 +109,10 @@ CREATE TABLE bookings (
   cancelled_at DATETIME NULL,
   cancel_reason VARCHAR(255) NULL,
   renewed_from_id BIGINT UNSIGNED NULL,
+  -- 新预约绑定具体座位；历史预约该字段为 NULL，仍按整场地时段处理
+  seat_id BIGINT UNSIGNED NULL,
+  -- 改签次数：每笔预约最多 1 次
+  reschedule_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -98,9 +120,11 @@ CREATE TABLE bookings (
   KEY idx_bookings_user_time (user_id, start_at),
   KEY idx_bookings_resource_time (resource_id, start_at, end_at),
   KEY idx_bookings_status_time (status, start_at),
+  KEY idx_bookings_seat (seat_id),
   CONSTRAINT fk_bookings_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT,
   CONSTRAINT fk_bookings_resource FOREIGN KEY (resource_id) REFERENCES resources (id) ON DELETE RESTRICT,
-  CONSTRAINT fk_bookings_renewed_from FOREIGN KEY (renewed_from_id) REFERENCES bookings (id) ON DELETE SET NULL
+  CONSTRAINT fk_bookings_renewed_from FOREIGN KEY (renewed_from_id) REFERENCES bookings (id) ON DELETE SET NULL,
+  CONSTRAINT fk_bookings_seat FOREIGN KEY (seat_id) REFERENCES seats (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 每个 30 分钟槽位一行；主键唯一约束是并发预约不重复的最终保障。
@@ -112,6 +136,19 @@ CREATE TABLE booking_slots (
   KEY idx_booking_slots_booking (booking_id),
   CONSTRAINT fk_booking_slots_resource FOREIGN KEY (resource_id) REFERENCES resources (id) ON DELETE RESTRICT,
   CONSTRAINT fk_booking_slots_booking FOREIGN KEY (booking_id) REFERENCES bookings (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 座位级 30 分钟槽位：同一座位同一时段只能被一笔预约占用。
+-- 与 booking_slots 并存：历史/整场预约仍写 booking_slots，新预约写 seat_slots。
+CREATE TABLE seat_slots (
+  seat_id BIGINT UNSIGNED NOT NULL,
+  slot_start DATETIME NOT NULL,
+  booking_id BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (seat_id, slot_start),
+  KEY idx_seat_slots_booking (booking_id),
+  KEY idx_seat_slots_time (slot_start),
+  CONSTRAINT fk_seat_slots_seat FOREIGN KEY (seat_id) REFERENCES seats (id) ON DELETE CASCADE,
+  CONSTRAINT fk_seat_slots_booking FOREIGN KEY (booking_id) REFERENCES bookings (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE checkins (

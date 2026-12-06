@@ -49,6 +49,10 @@ function mapBooking(row) {
     cancelledAt: row.cancelled_at,
     cancelReason: row.cancel_reason,
     renewedFromId: row.renewed_from_id ? Number(row.renewed_from_id) : null,
+    seatId: row.seat_id ? Number(row.seat_id) : null,
+    seatCode: row.seat_code || null,
+    seatArea: row.seat_area || null,
+    rescheduleCount: Number(row.reschedule_count || 0),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -57,10 +61,12 @@ function mapBooking(row) {
 const BOOKING_SELECT = `
   SELECT b.*, u.name AS user_name, u.student_no,
          r.name AS resource_name, r.building, r.room, r.type AS resource_type,
+         s.seat_code, s.area AS seat_area,
          c.photo_url AS checkin_photo_url, c.method AS checkin_method
     FROM bookings b
     JOIN users u ON u.id = b.user_id
     JOIN resources r ON r.id = b.resource_id
+    LEFT JOIN seats s ON s.id = b.seat_id
     LEFT JOIN checkins c ON c.booking_id = b.id
 `;
 
@@ -148,6 +154,88 @@ export async function validateBookingInput({ userId, resourceId, startAt, endAt 
   return { start, end, duration, resource };
 }
 
+async function lockSeat(executor, seatId, resourceId) {
+  const [rows] = await executor.query(
+    `SELECT id, seat_code, area, resource_id, status
+       FROM seats WHERE id = ? FOR UPDATE`,
+    [seatId],
+  );
+  const seat = rows[0];
+  if (!seat || Number(seat.resource_id) !== Number(resourceId)) {
+    throw new AppError(404, ErrorCodes.NOT_FOUND, '座位不存在或不属于该场地');
+  }
+  if (seat.status !== 'AVAILABLE') {
+    throw new AppError(409, ErrorCodes.SEAT_UNAVAILABLE, '该座位暂不可用，请选择其他座位');
+  }
+  return seat;
+}
+
+async function assertNoLegacyConflict(executor, resourceId, start, end, excludeBookingId = null) {
+  const params = [resourceId, formatDateTime(end), formatDateTime(start)];
+  let exclude = '';
+  if (excludeBookingId) {
+    exclude = 'AND bs.booking_id <> ?';
+    params.push(excludeBookingId);
+  }
+  const [rows] = await executor.query(
+    `SELECT bs.booking_id
+       FROM booking_slots bs
+       JOIN bookings b ON b.id = bs.booking_id
+      WHERE bs.resource_id = ?
+        AND bs.slot_start < ? AND bs.slot_start >= ?
+        AND b.seat_id IS NULL
+        AND b.status IN ('PENDING', 'CHECKED_IN')
+        ${exclude}
+      LIMIT 1`,
+    params,
+  );
+  if (rows.length > 0) {
+    throw new AppError(409, ErrorCodes.SLOT_CONFLICT, '该时段已被整场预约占用，请选择其他时段');
+  }
+}
+
+async function assertNoSeatConflictForWholeVenue(executor, resourceId, start, end, excludeBookingId = null) {
+  const params = [resourceId, formatDateTime(end), formatDateTime(start)];
+  let exclude = '';
+  if (excludeBookingId) {
+    exclude = 'AND ss.booking_id <> ?';
+    params.push(excludeBookingId);
+  }
+  const [rows] = await executor.query(
+    `SELECT ss.booking_id
+       FROM seat_slots ss
+       JOIN seats s ON s.id = ss.seat_id
+       JOIN bookings b ON b.id = ss.booking_id
+      WHERE s.resource_id = ?
+        AND ss.slot_start < ? AND ss.slot_start >= ?
+        AND b.status IN ('PENDING', 'CHECKED_IN')
+        ${exclude}
+      LIMIT 1`,
+    params,
+  );
+  if (rows.length > 0) {
+    throw new AppError(409, ErrorCodes.SLOT_CONFLICT, '该场地已启用座位预约，请选择具体座位');
+  }
+}
+
+async function insertSeatSlots(executor, seatId, bookingId, start, end) {
+  for (let cursor = start; cursor < end; cursor = addMinutes(cursor, RULES.slotMinutes)) {
+    await executor.query(
+      'INSERT INTO seat_slots (seat_id, slot_start, booking_id) VALUES (?, ?, ?)',
+      [seatId, formatDateTime(cursor), bookingId],
+    );
+  }
+}
+
+async function insertLegacySlots(executor, resourceId, bookingId, start, end) {
+  for (let cursor = start; cursor < end; cursor = addMinutes(cursor, RULES.slotMinutes)) {
+    await executor.query(
+      'INSERT INTO booking_slots (resource_id, slot_start, booking_id) VALUES (?, ?, ?)',
+      [resourceId, formatDateTime(cursor), bookingId],
+    );
+  }
+}
+
 export async function createBooking({
   actor,
   resourceId,
@@ -155,6 +243,7 @@ export async function createBooking({
   endAt,
   source = 'MINI_PROGRAM',
   renewedFromId = null,
+  seatId = null,
 }) {
   try {
     return await withTransaction(async (connection) => {
@@ -163,21 +252,26 @@ export async function createBooking({
         connection,
       );
 
+      // 座位预约是唯一入口：前端不做“假成功”，后端也不接受无座位的整场预约。
+      if (!seatId) {
+        throw new AppError(400, ErrorCodes.SEAT_REQUIRED, '请选择具体座位后再预约');
+      }
+      const seat = await lockSeat(connection, seatId, resourceId);
+      await assertNoLegacyConflict(connection, resourceId, start, end);
+
       const [insertResult] = await connection.query(
         `INSERT INTO bookings
-           (user_id, resource_id, start_at, end_at, status, source, qr_token, renewed_from_id)
-         VALUES (?, ?, ?, ?, 'PENDING', ?, ?, ?)`,
-        [actor.id, resourceId, formatDateTime(start), formatDateTime(end), source, newQrToken(), renewedFromId],
+           (user_id, resource_id, start_at, end_at, status, source, qr_token, renewed_from_id, seat_id)
+         VALUES (?, ?, ?, ?, 'PENDING', ?, ?, ?, ?)`,
+        [
+          actor.id, resourceId, formatDateTime(start), formatDateTime(end),
+          source, newQrToken(), renewedFromId, seat.id,
+        ],
       );
       const bookingId = insertResult.insertId;
 
-      // 每个 30 分钟槽位一行。主键冲突说明有人抢先占用，事务整体回滚。
-      for (let cursor = start; cursor < end; cursor = addMinutes(cursor, RULES.slotMinutes)) {
-        await connection.query(
-          'INSERT INTO booking_slots (resource_id, slot_start, booking_id) VALUES (?, ?, ?)',
-          [resourceId, formatDateTime(cursor), bookingId],
-        );
-      }
+      // 主键冲突说明有人抢先占用同一座位，事务整体回滚。
+      await insertSeatSlots(connection, seat.id, bookingId, start, end);
 
       await writeLog(connection, {
         actorId: actor.id,
@@ -185,7 +279,13 @@ export async function createBooking({
         targetType: 'booking',
         targetId: bookingId,
         resourceId,
-        detail: { resourceId, startAt: formatDateTime(start), endAt: formatDateTime(end) },
+        detail: {
+          resourceId,
+          startAt: formatDateTime(start),
+          endAt: formatDateTime(end),
+          seatId: Number(seat.id),
+          seatCode: seat.seat_code,
+        },
       });
 
       const row = await getBookingRow(connection, bookingId);
@@ -193,7 +293,7 @@ export async function createBooking({
     });
   } catch (error) {
     if (error?.code === 'ER_DUP_ENTRY') {
-      throw new AppError(409, ErrorCodes.SLOT_CONFLICT, '该时段已被预约，请选择其他时段');
+      throw new AppError(409, ErrorCodes.SEAT_CONFLICT, '该座位在所选时段已被预约，请选择其他座位');
     }
     throw error;
   }
@@ -260,6 +360,7 @@ export async function cancelBooking(actor, bookingId, reason) {
       throw new AppError(409, ErrorCodes.INVALID_STATE, '预约状态已变化，请刷新后重试');
     }
     await connection.query('DELETE FROM booking_slots WHERE booking_id = ?', [bookingId]);
+    await connection.query('DELETE FROM seat_slots WHERE booking_id = ?', [bookingId]);
     await writeLog(connection, {
       actorId: actor.id,
       action: 'BOOKING_CANCELLED',
@@ -283,6 +384,9 @@ export async function renewBooking(actor, bookingId, newEndAt) {
   }
   if (!['PENDING', 'CHECKED_IN'].includes(row.status)) {
     throw new AppError(409, ErrorCodes.INVALID_STATE, '当前预约状态不能续约');
+  }
+  if (!row.seat_id) {
+    throw new AppError(409, ErrorCodes.SEAT_REQUIRED, '该预约为旧版整场预约，请重新选择座位预约');
   }
 
   const [existingRenewal] = await pool.query(
@@ -311,7 +415,102 @@ export async function renewBooking(actor, bookingId, newEndAt) {
     endAt: newEnd,
     source: 'MINI_PROGRAM',
     renewedFromId: bookingId,
+    seatId: row.seat_id || null,
   });
+}
+
+/**
+ * 改签：仅限本人、待签到预约，最多 1 次，只调整时间（座位不变），
+ * 且必须在原预约开始前 1 小时以上操作。
+ */
+export async function rescheduleBooking(actor, bookingId, { startAt, endAt }) {
+  try {
+    return await withTransaction(async (connection) => {
+      const [bookingRows] = await connection.query(
+        'SELECT * FROM bookings WHERE id = ? FOR UPDATE',
+        [bookingId],
+      );
+      const row = bookingRows[0];
+      if (!row) {
+        throw new AppError(404, ErrorCodes.NOT_FOUND, '预约不存在');
+      }
+      if (Number(row.user_id) !== Number(actor.id)) {
+        throw new AppError(403, ErrorCodes.FORBIDDEN, '只能改签本人的预约');
+      }
+      if (row.status !== 'PENDING') {
+        throw new AppError(409, ErrorCodes.RESCHEDULE_NOT_ALLOWED, '只有待签到的预约可以改签');
+      }
+      if (Number(row.reschedule_count) >= 1) {
+        throw new AppError(409, ErrorCodes.RESCHEDULE_NOT_ALLOWED, '每笔预约最多改签 1 次');
+      }
+      const originalStart = parseDateTime(row.start_at);
+      if (originalStart.getTime() - now().getTime() < 60 * 60_000) {
+        throw new AppError(
+          409,
+          ErrorCodes.RESCHEDULE_NOT_ALLOWED,
+          '预约开始前 1 小时内不能改签，请直接取消后重新预约',
+        );
+      }
+
+      const { start, end } = await validateBookingInput(
+        { userId: actor.id, resourceId: row.resource_id, startAt, endAt },
+        connection,
+      );
+      if (start.getTime() === originalStart.getTime() && end.getTime() === parseDateTime(row.end_at).getTime()) {
+        throw new AppError(400, ErrorCodes.VALIDATION_ERROR, '新时间与当前预约相同');
+      }
+
+      if (row.seat_id) {
+        // 锁住座位，避免与并发预约同时抢占。
+        await lockSeat(connection, row.seat_id, row.resource_id);
+        await assertNoLegacyConflict(connection, row.resource_id, start, end, bookingId);
+      } else {
+        await assertNoSeatConflictForWholeVenue(connection, row.resource_id, start, end, bookingId);
+      }
+
+      await connection.query('DELETE FROM booking_slots WHERE booking_id = ?', [bookingId]);
+      await connection.query('DELETE FROM seat_slots WHERE booking_id = ?', [bookingId]);
+
+      const [result] = await connection.query(
+        `UPDATE bookings
+            SET start_at = ?, end_at = ?, reschedule_count = reschedule_count + 1
+          WHERE id = ? AND status = 'PENDING' AND reschedule_count = 0`,
+        [formatDateTime(start), formatDateTime(end), bookingId],
+      );
+      if (result.affectedRows !== 1) {
+        throw new AppError(409, ErrorCodes.RESCHEDULE_NOT_ALLOWED, '预约状态已变化，请刷新后重试');
+      }
+
+      if (row.seat_id) {
+        await insertSeatSlots(connection, row.seat_id, bookingId, start, end);
+      } else {
+        await insertLegacySlots(connection, row.resource_id, bookingId, start, end);
+      }
+
+      await writeLog(connection, {
+        actorId: actor.id,
+        action: 'BOOKING_RESCHEDULED',
+        targetType: 'booking',
+        targetId: bookingId,
+        resourceId: row.resource_id,
+        detail: {
+          oldStartAt: row.start_at,
+          oldEndAt: row.end_at,
+          newStartAt: formatDateTime(start),
+          newEndAt: formatDateTime(end),
+          seatId: row.seat_id ? Number(row.seat_id) : null,
+        },
+      });
+
+      const updated = await getBookingRow(connection, bookingId);
+      return mapBooking(updated);
+    });
+  } catch (error) {
+    if (error?.code === 'ER_DUP_ENTRY') {
+      throw new AppError(409, ErrorCodes.SEAT_CONFLICT, '新时段与已有预约冲突，请选择其他时间');
+    }
+    throw error;
+  }
 }
 
 async function assertCheckInPermission(executor, actor, booking, method) {
@@ -457,6 +656,7 @@ export async function reviewBooking(actor, bookingId, { decision, reason }) {
         [reason || '管理员驳回', bookingId],
       );
       await connection.query('DELETE FROM booking_slots WHERE booking_id = ?', [bookingId]);
+      await connection.query('DELETE FROM seat_slots WHERE booking_id = ?', [bookingId]);
       await writeLog(connection, {
         actorId: actor.id,
         action: 'BOOKING_REJECTED',

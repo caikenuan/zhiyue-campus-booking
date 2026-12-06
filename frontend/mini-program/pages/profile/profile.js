@@ -74,6 +74,14 @@ Page({
     });
   },
 
+  goBookings() {
+    wx.navigateTo({ url: '/pages/bookings/bookings' });
+  },
+
+  goCredit() {
+    wx.navigateTo({ url: '/pages/credit/credit' });
+  },
+
   about() {
     wx.showModal({
       title: '智约 · 校园共享空间预约平台',

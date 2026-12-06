@@ -23,6 +23,7 @@ const DAY_AFTER = formatDate(addDays(2));
 let studentToken = null;
 let adminToken = null;
 let managerToken = null;
+let resource5SeatId = null;
 const createdIds = [];
 
 async function api(path, { method = 'GET', token, body } = {}) {
@@ -175,13 +176,23 @@ test('只能预约今天和明天', async () => {
 });
 
 test('正常创建预约并生成签到码', async () => {
+  const startAt = `${TOMORROW} 20:00`;
+  const endAt = `${TOMORROW} 21:00`;
+  const seats = await api(
+    `/resources/5/seats?date=${TOMORROW}&startAt=${encodeURIComponent(startAt)}&endAt=${encodeURIComponent(endAt)}`,
+    { token: studentToken },
+  );
+  assert.equal(seats.status, 200);
+  resource5SeatId = seats.data.seats.find((seat) => seat.status === 'AVAILABLE').id;
+
   const { status, data } = await api('/bookings', {
     method: 'POST',
     token: studentToken,
     body: {
       resourceId: 5,
-      startAt: `${TOMORROW} 20:00`,
-      endAt: `${TOMORROW} 21:00`,
+      seatId: resource5SeatId,
+      startAt,
+      endAt,
     },
   });
   assert.equal(status, 201);
@@ -196,12 +207,13 @@ test('同一时段重复预约返回冲突', async () => {
     token: studentToken,
     body: {
       resourceId: 5,
+      seatId: resource5SeatId,
       startAt: `${TOMORROW} 20:00`,
       endAt: `${TOMORROW} 21:00`,
     },
   });
   assert.equal(status, 409);
-  assert.equal(data.error.code, 'SLOT_CONFLICT');
+  assert.equal(data.error.code, 'SEAT_CONFLICT');
 });
 
 test('我的预约包含刚创建的记录', async () => {
@@ -235,10 +247,19 @@ test('取消预约释放时段，重复取消被拒绝', async () => {
 });
 
 test('10 个并发预约只有 1 个成功', async () => {
+  const startAt = `${TOMORROW} 16:00`;
+  const endAt = `${TOMORROW} 17:00`;
+  const seats = await api(
+    `/resources/6/seats?date=${TOMORROW}&startAt=${encodeURIComponent(startAt)}&endAt=${encodeURIComponent(endAt)}`,
+    { token: studentToken },
+  );
+  assert.equal(seats.status, 200);
+  const seatId = seats.data.seats.find((seat) => seat.status === 'AVAILABLE').id;
   const payload = {
     resourceId: 6,
-    startAt: `${TOMORROW} 16:00`,
-    endAt: `${TOMORROW} 17:00`,
+    seatId,
+    startAt,
+    endAt,
   };
   const results = await Promise.all(
     Array.from({ length: 10 }, () =>
@@ -247,7 +268,7 @@ test('10 个并发预约只有 1 个成功', async () => {
   );
   const successes = results.filter((item) => item.status === 201);
   const conflicts = results.filter(
-    (item) => item.status === 409 && item.data.error.code === 'SLOT_CONFLICT',
+    (item) => item.status === 409 && item.data.error.code === 'SEAT_CONFLICT',
   );
   assert.equal(successes.length, 1);
   assert.equal(conflicts.length, 9);

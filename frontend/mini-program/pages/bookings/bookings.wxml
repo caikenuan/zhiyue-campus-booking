@@ -23,7 +23,7 @@
       {{item.startText}} - {{item.endText}}
     </view>
     <view class="muted" style="margin-top: 6rpx;">
-      {{item.building}} {{item.room}}
+      {{item.building}} {{item.room}}{{item.seatCode ? ' · 座位 ' + item.seatCode : ''}}
     </view>
     <view class="actions" catchtap="noop">
       <button class="btn-ghost btn-small" bindtap="goDetail" data-id="{{item.id}}">详情</button>

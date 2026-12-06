@@ -1,0 +1,63 @@
+<view class="page">
+  <view class="reserve-hero">
+    <view class="hero-title">选择场地，开始预约</view>
+    <view class="hero-sub">先选场地与时段，再选具体座位</view>
+    <view class="step-row">
+      <view class="step-pill step-active">1 选场地</view>
+      <view class="step-pill">2 选时段</view>
+      <view class="step-pill">3 选座位</view>
+      <view class="step-pill">4 确认</view>
+    </view>
+  </view>
+
+  <view class="ai-banner" bindtap="goAi">
+    <view>
+      <view class="ai-title">不知道约哪里？问问 AI 找位</view>
+      <view class="ai-sub">例如“明天下午三点，两个人，安静点”</view>
+    </view>
+    <view class="ai-arrow">→</view>
+  </view>
+
+  <view class="section-head">
+    <view class="section-title">可预约场地</view>
+    <view class="muted">{{filtered.length}} 个场地</view>
+  </view>
+
+  <scroll-view scroll-x class="filter-scroll" enhanced show-scrollbar="{{false}}">
+    <view class="filter-row">
+      <view
+        wx:for="{{types}}"
+        wx:key="value"
+        class="filter-chip {{activeType === item.value ? 'filter-chip-active' : ''}}"
+        bindtap="setType"
+        data-type="{{item.value}}"
+      >{{item.label}}</view>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{loading}}" class="empty">加载中...</view>
+  <view wx:elif="{{filtered.length === 0}}" class="empty">当前分类下没有场地</view>
+
+  <view
+    wx:for="{{filtered}}"
+    wx:key="id"
+    class="card reserve-card"
+    bindtap="goBook"
+    data-id="{{item.id}}"
+  >
+    <view class="between">
+      <view class="reserve-name">{{item.name}}</view>
+      <view class="tag tag-blue">{{item.typeLabel}}</view>
+    </view>
+    <view class="reserve-meta">{{item.building}} · {{item.room}} · 可容纳 {{item.capacity}} 人</view>
+    <view class="between reserve-footer">
+      <view class="muted">开放 {{item.openFrom}} - {{item.openTo}}</view>
+      <view class="reserve-action">去预约座位 →</view>
+    </view>
+    <view class="venue-detail-link" catchtap="goVenue" data-id="{{item.id}}">查看场地详情和空档</view>
+  </view>
+
+  <view class="rule-tip">
+    预约须知：默认 2 小时，可调整，单笔最长 4 小时；仅可预约今天和明天；每笔预约最多改签 1 次，开始前 1 小时内不可改签。
+  </view>
+</view>

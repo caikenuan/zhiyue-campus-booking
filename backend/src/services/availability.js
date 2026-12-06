@@ -60,13 +60,33 @@ export async function getAvailability(resourceId, dateText, { includePast = fals
     [resource.id, dayEndText, dayStartText],
   );
 
+  // 历史整场预约只写 booking_slots；新座位预约写 seat_slots。
   const [slotRows] = await pool.query(
     `SELECT bs.slot_start
        FROM booking_slots bs
        JOIN bookings b ON b.id = bs.booking_id
       WHERE bs.resource_id = ?
         AND bs.slot_start >= ? AND bs.slot_start < ?
+        AND b.seat_id IS NULL
         AND b.status IN ('PENDING', 'CHECKED_IN')`,
+    [resource.id, dayStartText, dayEndText],
+  );
+
+  const [seatCountRows] = await pool.query(
+    "SELECT COUNT(*) AS count FROM seats WHERE resource_id = ? AND status = 'AVAILABLE'",
+    [resource.id],
+  );
+  const seatCount = Number(seatCountRows[0]?.count || 0);
+
+  const [seatOccupiedRows] = await pool.query(
+    `SELECT ss.slot_start, COUNT(DISTINCT ss.seat_id) AS occupied
+       FROM seat_slots ss
+       JOIN seats s ON s.id = ss.seat_id
+       JOIN bookings b ON b.id = ss.booking_id
+      WHERE s.resource_id = ?
+        AND ss.slot_start >= ? AND ss.slot_start < ?
+        AND b.status IN ('PENDING', 'CHECKED_IN')
+      GROUP BY ss.slot_start`,
     [resource.id, dayStartText, dayEndText],
   );
 
@@ -75,6 +95,9 @@ export async function getAvailability(resourceId, dateText, { includePast = fals
     end: parseDateTime(row.end_at),
   }));
   const occupied = new Set(slotRows.map((row) => row.slot_start));
+  const seatOccupied = new Map(
+    seatOccupiedRows.map((row) => [row.slot_start, Number(row.occupied)]),
+  );
   const currentTime = new Date();
 
   const slots = [];
@@ -85,22 +108,28 @@ export async function getAvailability(resourceId, dateText, { includePast = fals
       overlaps(cursor, slotEnd, window.start, window.end),
     );
     const isPast = !includePast && cursor < currentTime;
-    const available = resource.status === 'OPEN' && !inMaintenance && !occupied.has(key) && !isPast;
+    const legacyOccupied = occupied.has(key);
+    const takenSeats = seatOccupied.get(key) || 0;
+    const seatsFull = seatCount > 0 && takenSeats >= seatCount;
+    const available = resource.status === 'OPEN' && !inMaintenance && !legacyOccupied && !seatsFull && !isPast;
     slots.push({
       start: formatDateTime(cursor),
       end: formatDateTime(slotEnd),
       startTime: formatTime(cursor),
       endTime: formatTime(slotEnd),
       available,
+      seatsLeft: seatCount > 0 ? Math.max(0, seatCount - takenSeats) : null,
       reason: available
         ? null
         : resource.status !== 'OPEN'
           ? '场地未开放'
           : inMaintenance
             ? '维护时段'
-            : occupied.has(key)
+            : legacyOccupied
               ? '已被预约'
-              : '已过时段',
+              : seatsFull
+                ? '座位已约满'
+                : '已过时段',
     });
   }
 
@@ -127,6 +156,7 @@ export async function getAvailability(resourceId, dateText, { includePast = fals
     date: formatDate(date),
     openFrom: formatTime(openStart),
     openTo: formatTime(openEnd),
+    seatCount,
     slots,
     segments,
   };

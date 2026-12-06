@@ -1,0 +1,10 @@
+# 只部署「MySQL + 后端 API」的叠加配置（不含管理端 Nginx）
+# 用法：
+#   cd deploy
+#   docker compose -f docker-compose.yml -f docker-compose.backend.yml up -d --build mysql backend
+# 访问：http://服务器公网IP:3000/api/health
+# 注意：安全组只对本机/演示者 IP 放行 3000，不要对 0.0.0.0/0 长期开放。
+services:
+  backend:
+    ports:
+      - "3000:3000"

@@ -35,6 +35,15 @@
         <el-table-column label="场地" min-width="150">
           <template #default="{ row }">{{ row.resourceName }}<div class="muted">{{ row.building }} {{ row.room }}</div></template>
         </el-table-column>
+        <el-table-column label="座位" width="110">
+          <template #default="{ row }">
+            <template v-if="row.seatCode">
+              <span class="mono">{{ row.seatCode }}</span>
+              <div class="muted">{{ row.seatArea || '-' }}</div>
+            </template>
+            <span v-else class="muted">整场（旧版）</span>
+          </template>
+        </el-table-column>
         <el-table-column label="时段" min-width="190">
           <template #default="{ row }">{{ shortDateTime(row.startAt) }} ~ {{ row.endAt.slice(11, 16) }}</template>
         </el-table-column>
@@ -68,9 +77,13 @@
         <el-descriptions-item label="学生">{{ current.userName }}（{{ current.studentNo }}）</el-descriptions-item>
         <el-descriptions-item label="场地">{{ current.resourceName }}</el-descriptions-item>
         <el-descriptions-item label="位置">{{ current.building }} {{ current.room }}</el-descriptions-item>
+        <el-descriptions-item label="座位">
+          {{ current.seatCode ? `${current.seatCode}${current.seatArea ? ' · ' + current.seatArea : ''}` : '整场预约（旧版）' }}
+        </el-descriptions-item>
         <el-descriptions-item label="开始">{{ shortDateTime(current.startAt) }}</el-descriptions-item>
         <el-descriptions-item label="结束">{{ shortDateTime(current.endAt) }}</el-descriptions-item>
         <el-descriptions-item label="状态">{{ STATUS_LABELS[current.status] }}</el-descriptions-item>
+        <el-descriptions-item label="改签次数">{{ current.rescheduleCount || 0 }}</el-descriptions-item>
         <el-descriptions-item label="来源">{{ current.source === 'ADMIN' ? '管理端' : '小程序' }}</el-descriptions-item>
         <el-descriptions-item label="签到时间">{{ shortDateTime(current.checkedInAt) }}</el-descriptions-item>
         <el-descriptions-item label="取消原因">{{ current.cancelReason || '-' }}</el-descriptions-item>

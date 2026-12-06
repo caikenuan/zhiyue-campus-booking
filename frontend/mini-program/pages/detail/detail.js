@@ -44,6 +44,7 @@ Page({
     canRenew: false,
     canCheckin: false,
     canCancel: false,
+    canReschedule: false,
     submitting: false,
   },
 
@@ -82,6 +83,10 @@ Page({
           statusTip: STATUS_TIPS[raw.status] || '',
           canCheckin: raw.status === 'PENDING',
           canCancel: raw.status === 'PENDING',
+          canReschedule:
+            raw.status === 'PENDING' &&
+            Number(raw.rescheduleCount || 0) < 1 &&
+            toDate(raw.startAt).getTime() - Date.now() > 60 * 60 * 1000,
         });
         if (raw.status === 'PENDING') {
           that.loadQr();
@@ -112,6 +117,11 @@ Page({
   prepareRenew(raw) {
     const that = this;
     if (raw.status !== 'PENDING' && raw.status !== 'CHECKED_IN') {
+      this.setData({ extendOptions: [], canRenew: false });
+      return;
+    }
+    // 旧版整场预约没有座位，后端不支持续约，这里不再展示续约入口。
+    if (!raw.seatId) {
       this.setData({ extendOptions: [], canRenew: false });
       return;
     }
@@ -210,7 +220,13 @@ Page({
     wx.previewImage({ urls: [url], current: url });
   },
 
+  goReschedule() {
+    wx.navigateTo({
+      url: '/pages/booking/booking?mode=reschedule&bookingId=' + this.data.id,
+    });
+  },
+
   goCredit() {
-    wx.switchTab({ url: '/pages/credit/credit' });
+    wx.navigateTo({ url: '/pages/credit/credit' });
   },
 });

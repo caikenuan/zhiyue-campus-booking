@@ -21,8 +21,16 @@
         <view class="row-value">{{booking.startText}} - {{booking.endText}}（{{booking.durationLabel}}）</view>
       </view>
       <view class="row">
+        <view class="row-label">座位</view>
+        <view class="row-value">{{booking.seatCode ? booking.seatCode + ' · ' + (booking.seatArea || '') : '整场预约'}}</view>
+      </view>
+      <view class="row">
         <view class="row-label">预约号</view>
         <view class="row-value">#{{booking.id}}</view>
+      </view>
+      <view wx:if="{{booking.rescheduleCount > 0}}" class="row">
+        <view class="row-label">改签</view>
+        <view class="row-value">已改签 {{booking.rescheduleCount}} 次（每笔最多 1 次）</view>
       </view>
       <view class="row">
         <view class="row-label">创建时间</view>
@@ -65,6 +73,7 @@
         loading="{{submitting}}"
       >自助签到</button>
       <button wx:if="{{canRenew}}" class="btn-ghost" bindtap="renew">续约相邻时段</button>
+      <button wx:if="{{canReschedule}}" class="btn-ghost" bindtap="goReschedule">改签时间（限 1 次）</button>
       <button wx:if="{{canCancel}}" class="btn-danger" bindtap="cancel">取消预约</button>
       <button wx:if="{{booking.status === 'RELEASED'}}" class="btn-ghost" bindtap="goCredit">去信用页申诉</button>
     </view>
