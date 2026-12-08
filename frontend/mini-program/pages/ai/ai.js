@@ -1,5 +1,6 @@
 const { post, showError } = require('../../utils/request');
 const { ensureLogin, dateLabel, typeLabel } = require('../../utils/util');
+const { withVenueImages } = require('../../utils/venueImages');
 
 const EXAMPLES = [
   '明天下午 3 点，4 个人，找个研讨室开 1 小时',
@@ -58,7 +59,7 @@ Page({
           interpretationText: interpretationText,
           sourceLabel: result.source === 'llm' ? '大模型解析' : '规则解析',
           note: result.note || '',
-          candidates: (result.candidates || []).map(function (item) {
+          candidates: withVenueImages(result.candidates || []).map(function (item) {
             return Object.assign({}, item, {
               timeText: item.startTime + ' - ' + item.endTime,
             });

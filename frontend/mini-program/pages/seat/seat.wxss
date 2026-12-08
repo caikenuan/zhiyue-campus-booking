@@ -1,4 +1,5 @@
 .seat-page {
+  padding-top: 28rpx;
   padding-bottom: 150rpx;
 }
 
@@ -10,8 +11,9 @@
   position: absolute;
   right: 28rpx;
   bottom: 24rpx;
-  color: #2563eb;
+  color: var(--c-brown);
   font-size: 22rpx;
+  font-weight: 600;
 }
 
 .area-row {
@@ -24,8 +26,8 @@
 .area-chip {
   padding: 8rpx 18rpx;
   border-radius: 999rpx;
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: var(--c-wood-light);
+  color: var(--c-brown-deep);
   font-size: 21rpx;
 }
 
@@ -34,7 +36,7 @@
   flex-wrap: wrap;
   gap: 18rpx;
   padding-bottom: 20rpx;
-  border-bottom: 1rpx solid #f1f5f9;
+  border-bottom: 1rpx solid var(--c-line);
   margin-bottom: 22rpx;
 }
 
@@ -42,7 +44,7 @@
   display: flex;
   align-items: center;
   gap: 8rpx;
-  color: #6b7280;
+  color: var(--c-sub);
   font-size: 22rpx;
 }
 
@@ -53,28 +55,28 @@
 }
 
 .dot-free {
-  background: #dcfce7;
-  border: 2rpx solid #16a34a;
+  background: var(--c-green-light);
+  border: 2rpx solid var(--c-green);
 }
 
 .dot-occupied {
-  background: #fee2e2;
-  border: 2rpx solid #dc2626;
+  background: #F1EDE5;
+  border: 2rpx solid #D8D2C8;
 }
 
 .dot-selected {
-  background: #2563eb;
-  border: 2rpx solid #1d4ed8;
+  background: var(--c-brown);
+  border: 2rpx solid var(--c-brown-deep);
 }
 
 .dot-disabled {
-  background: #e5e7eb;
-  border: 2rpx solid #d1d5db;
+  background: #F7E7E4;
+  border: 2rpx solid #D9A49D;
 }
 
 .stage {
   text-align: center;
-  color: #9ca3af;
+  color: #A6A098;
   font-size: 21rpx;
   letter-spacing: 4rpx;
   padding: 6rpx 0 18rpx;
@@ -94,7 +96,7 @@
 .row-label {
   width: 90rpx;
   flex-shrink: 0;
-  color: #9ca3af;
+  color: #A6A098;
   font-size: 20rpx;
 }
 
@@ -123,28 +125,28 @@
 }
 
 .seat-free {
-  background: #dcfce7;
-  border-color: #16a34a;
-  color: #166534;
+  background: var(--c-green-light);
+  border-color: var(--c-green);
+  color: #55705A;
 }
 
 .seat-occupied {
-  background: #fee2e2;
-  border-color: #dc2626;
-  color: #991b1b;
+  background: #F1EDE5;
+  border-color: #D8D2C8;
+  color: #9A948B;
 }
 
 .seat-disabled {
-  background: #e5e7eb;
-  border-color: #d1d5db;
-  color: #9ca3af;
+  background: #F7E7E4;
+  border-color: #D9A49D;
+  color: #A94A41;
 }
 
 .seat-selected {
-  background: #2563eb;
-  border-color: #1d4ed8;
-  color: #ffffff;
-  box-shadow: 0 4rpx 12rpx rgba(37, 99, 235, 0.35);
+  background: var(--c-brown);
+  border-color: var(--c-brown-deep);
+  color: #FFFFFF;
+  box-shadow: 0 4rpx 12rpx rgba(164, 123, 85, 0.35);
 }
 
 .selected-card {
@@ -161,12 +163,12 @@
 .selected-code {
   font-size: 38rpx;
   font-weight: 800;
-  color: #1d4ed8;
+  color: var(--c-brown-deep);
 }
 
 .selected-empty {
   margin-top: 12rpx;
-  color: #9ca3af;
+  color: var(--c-sub);
   font-size: 25rpx;
 }
 

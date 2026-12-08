@@ -367,7 +367,7 @@ Page({
             wx.navigateBack();
             return;
           }
-          wx.redirectTo({ url: '/pages/detail/detail?id=' + data.booking.id });
+          wx.redirectTo({ url: '/pages/detail/detail?id=' + data.booking.id + '&created=1' });
         }, 800);
       })
       .catch(function (error) {
