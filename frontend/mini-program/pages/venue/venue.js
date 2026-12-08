@@ -1,11 +1,21 @@
 const { get, showError } = require('../../utils/request');
 const { ensureLogin, today, tomorrow, dateLabel, typeLabel, shortDateTime } = require('../../utils/util');
+const { venueImage } = require('../../utils/venueImages');
+
+const FACILITIES = {
+  SEMINAR: ['白板', '投屏设备', '研讨桌椅'],
+  STUDY: ['独立书桌', '电源插座', '照明'],
+  PIANO: ['钢琴', '隔音空间', '座椅'],
+  ACTIVITY: ['可移动桌椅', '活动空间', '照明'],
+  SPORTS: ['运动场地', '基础器材'],
+};
 
 Page({
   data: {
     id: null,
     loading: true,
     resource: {},
+    facilities: [],
     maintenance: [],
     date: '',
     dateTabs: [],
@@ -42,7 +52,9 @@ Page({
         that.setData({
           resource: Object.assign({}, data.resource, {
             typeLabel: typeLabel(data.resource.type),
+            image: venueImage(data.resource.id, data.resource.type, data.resource.imageUrl),
           }),
+          facilities: FACILITIES[data.resource.type] || [],
           maintenance: (data.maintenance || []).map(function (item) {
             return Object.assign({}, item, {
               startAtText: shortDateTime(item.startAt),

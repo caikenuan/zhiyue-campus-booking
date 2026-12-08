@@ -1,5 +1,23 @@
 const { get, showError } = require('../../utils/request');
 const { ensureLogin, today, typeLabel } = require('../../utils/util');
+const { withVenueImages } = require('../../utils/venueImages');
+
+const TYPE_ORDER = ['SEMINAR', 'STUDY', 'PIANO', 'ACTIVITY', 'SPORTS'];
+
+function buildTypes(items) {
+  const labels = {};
+  (items || []).forEach(function (item) {
+    if (item.type) labels[item.type] = item.typeLabel || typeLabel(item.type);
+  });
+  const types = [{ value: '', label: '全部' }];
+  TYPE_ORDER.forEach(function (type) {
+    if (labels[type]) types.push({ value: type, label: labels[type] });
+  });
+  Object.keys(labels).forEach(function (type) {
+    if (TYPE_ORDER.indexOf(type) === -1) types.push({ value: type, label: labels[type] });
+  });
+  return types;
+}
 
 Page({
   data: {
@@ -8,14 +26,7 @@ Page({
     activeType: '',
     loading: true,
     todayText: '',
-    types: [
-      { value: '', label: '全部' },
-      { value: 'SEMINAR', label: '研讨室' },
-      { value: 'STUDY', label: '自习区' },
-      { value: 'PIANO', label: '琴房' },
-      { value: 'ACTIVITY', label: '活动室' },
-      { value: 'SPORTS', label: '运动场地' },
-    ],
+    types: [{ value: '', label: '全部' }],
   },
 
   onShow() {
@@ -35,11 +46,15 @@ Page({
     this.setData({ loading: true });
     return get('/resources')
       .then(function (data) {
-        const items = (data.items || []).map(function (item) {
+        const items = withVenueImages((data.items || []).map(function (item) {
           return Object.assign({}, item, { typeLabel: typeLabel(item.type) });
-        });
-        that.setData({ resources: items });
-        that.applyFilter(items, that.data.activeType);
+        }));
+        const types = buildTypes(items);
+        const activeType = types.some(function (item) { return item.value === that.data.activeType; })
+          ? that.data.activeType
+          : '';
+        that.setData({ resources: items, types: types });
+        that.applyFilter(items, activeType);
       })
       .catch(function (error) {
         showError(error);

@@ -1,34 +1,44 @@
-<view class="page">
-  <view wx:if="{{loading}}" class="empty">加载中...</view>
+<view class="page venue-page">
+  <view wx:if="{{loading && !resource.id}}" class="empty">加载中...</view>
 
   <block wx:else>
-    <view class="card">
-      <image
-        wx:if="{{resource.imageUrl}}"
-        class="venue-cover"
-        src="{{resource.imageUrl}}"
-        mode="aspectFill"
-      />
+    <view class="cover-wrap">
+      <image class="venue-cover" src="{{resource.image}}" mode="aspectFill" />
+      <view class="cover-badge">场景示意图</view>
+    </view>
+
+    <view class="card head-card">
       <view class="between">
         <view class="title">{{resource.name}}</view>
         <view class="tag tag-blue">{{resource.typeLabel}}</view>
       </view>
-      <view class="muted" style="margin-top: 12rpx;">
-        {{resource.building}} · {{resource.room}} · 可容纳 {{resource.capacity}} 人
-      </view>
-      <view class="muted" style="margin-top: 8rpx;">
-        开放时间 {{resource.openFrom}} - {{resource.openTo}}
-      </view>
+      <view class="meta-row">{{resource.building}} · {{resource.room}}</view>
+      <view class="meta-row">可容纳 {{resource.capacity}} 人 · 开放 {{resource.openFrom}} - {{resource.openTo}}</view>
       <view wx:if="{{resource.description}}" class="desc">{{resource.description}}</view>
     </view>
 
+    <view wx:if="{{facilities.length > 0}}" class="card">
+      <view class="section-title">场地设施</view>
+      <view class="facility-row">
+        <view wx:for="{{facilities}}" wx:key="*this" class="facility-chip">{{item}}</view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="section-title">使用规则</view>
+      <view class="rule-line">30 分钟起约，默认 2 小时，单笔最长 4 小时。</view>
+      <view class="rule-line">仅可预约今天和明天，需选择 1 个座位。</view>
+      <view class="rule-line">开始前可取消；开始后 15 分钟内需完成签到。</view>
+      <view class="rule-line">每笔预约最多改签 1 次，开始前 1 小时内不可改签。</view>
+    </view>
+
     <view wx:if="{{maintenance.length > 0}}" class="card warning-card">
-      <view class="section-title" style="color: #c2410c;">维护时段</view>
+      <view class="section-title warning-title">维护时段</view>
       <view wx:for="{{maintenance}}" wx:key="id" class="maintenance-row">
         <text>{{item.startAtText}} - {{item.endAtText}}</text>
         <text class="muted">{{item.reason || '维护'}}</text>
       </view>
-      <view class="muted" style="margin-top: 8rpx;">维护时段内不可预约</view>
+      <view class="muted">维护时段内不可预约</view>
     </view>
 
     <view class="date-tabs">
@@ -45,8 +55,8 @@
     </view>
 
     <view class="card">
-      <view class="between" style="margin-bottom: 18rpx;">
-        <view class="section-title" style="margin-bottom: 0;">空闲时段</view>
+      <view class="between slot-head">
+        <view class="section-title">空闲时段</view>
         <view class="muted">30 分钟一档</view>
       </view>
 
@@ -72,12 +82,12 @@
           bindtap="goBooking"
           data-start="{{item.start}}"
           data-end="{{item.end}}"
-        >预约</button>
+        >立即预约</button>
       </view>
     </view>
 
     <view class="rule-tip">
-      规则：30 分钟起约，默认 2 小时，单笔最长 4 小时，仅可预约今天和明天；下一步需选择具体座位。
+      场地图片为符合空间类型的场景参考图（示意图），实际环境以现场为准。
     </view>
   </block>
 </view>
