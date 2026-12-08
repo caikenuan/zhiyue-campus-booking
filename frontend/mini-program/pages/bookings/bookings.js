@@ -1,5 +1,6 @@
 const { get, post, showError } = require('../../utils/request');
 const { ensureLogin, decorateBooking } = require('../../utils/util');
+const { venueImage } = require('../../utils/venueImages');
 
 const TABS = [
   { value: '', label: '全部' },
@@ -45,6 +46,7 @@ Page({
         that.setData({
           items: (data.items || []).map(function (booking) {
             return Object.assign(decorateBooking(booking), {
+              image: venueImage(booking.resourceId, booking.resourceType),
               canCheckin: booking.status === 'PENDING',
               canCancel: booking.status === 'PENDING',
             });

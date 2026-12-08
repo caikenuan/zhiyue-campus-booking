@@ -15,32 +15,40 @@
   ],
   "window": {
     "backgroundTextStyle": "dark",
-    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarBackgroundColor": "#F5F1E9",
     "navigationBarTitleText": "智约",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#f5f7fb"
+    "backgroundColor": "#F5F1E9"
   },
   "tabBar": {
-    "color": "#6b7280",
-    "selectedColor": "#2563eb",
-    "backgroundColor": "#ffffff",
-    "borderStyle": "black",
+    "color": "#89847D",
+    "selectedColor": "#A47B55",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/index/index",
-        "text": "找场地"
+        "text": "找场地",
+        "iconPath": "assets/tabbar/venue-normal.png",
+        "selectedIconPath": "assets/tabbar/venue-active.png"
       },
       {
         "pagePath": "pages/reserve/reserve",
-        "text": "去预约"
+        "text": "去预约",
+        "iconPath": "assets/tabbar/booking-normal.png",
+        "selectedIconPath": "assets/tabbar/booking-active.png"
       },
       {
         "pagePath": "pages/ai/ai",
-        "text": "AI 找位"
+        "text": "AI 找位",
+        "iconPath": "assets/tabbar/ai-normal.png",
+        "selectedIconPath": "assets/tabbar/ai-active.png"
       },
       {
         "pagePath": "pages/profile/profile",
-        "text": "我的"
+        "text": "我的",
+        "iconPath": "assets/tabbar/profile-normal.png",
+        "selectedIconPath": "assets/tabbar/profile-active.png"
       }
     ]
   },
