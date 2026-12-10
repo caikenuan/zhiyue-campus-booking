@@ -243,7 +243,7 @@ onMounted(load);
 
 .rule-line {
   margin-top: 8px;
-  font-size: 13px;
+  font-size: 14px;
   color: #334155;
   line-height: 1.6;
 }

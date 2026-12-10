@@ -37,7 +37,8 @@ let observer = null;
 function render() {
   if (!host.value || !props.hasData) return;
   if (!chart) chart = echarts.init(host.value);
-  chart.setOption(props.option, true);
+  // 统一放大图表内文字，避免坐标轴和标签过小。
+  chart.setOption({ textStyle: { fontSize: 13 }, ...props.option }, true);
   chart.resize();
 }
 

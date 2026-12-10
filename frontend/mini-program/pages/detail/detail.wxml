@@ -85,16 +85,6 @@
       <view class="muted photo-tip">点击图片查看大图</view>
     </view>
 
-    <view wx:if="{{qr}}" class="card qr-card">
-      <view class="section-title qr-title">签到二维码</view>
-      <view class="qr-frame">
-        <image class="qr-image" src="{{qr}}" mode="widthFix" />
-      </view>
-      <view class="muted qr-tip">
-        到场地后向管理员出示二维码签到，也可以在下方点「自助签到」。开始后 15 分钟内有效。
-      </view>
-    </view>
-
     <view class="action-list">
       <button
         wx:if="{{canCheckin}}"

@@ -7,6 +7,7 @@
     data-status="{{seat.status}}"
     data-code="{{seat.code}}"
   >
+    <view class="seat-back"></view>
     <text class="seat-code">{{seat.code}}</text>
   </view>
 </template>
@@ -122,7 +123,10 @@
     <!-- 研讨室：座位围绕讨论桌 -->
     <block wx:elif="{{layoutType === 'SEMINAR'}}">
       <view class="seminar-plan">
-        <view class="plan-stage">前方 / 投影</view>
+        <view class="seminar-front">
+          <view class="seminar-screen"></view>
+          <view class="seminar-front-label">前方 · 投影幕</view>
+        </view>
         <view wx:for="{{view.seminarTop}}" wx:key="index" wx:for-item="row" class="seminar-row">
           <block wx:for="{{row.seats}}" wx:for-item="seat" wx:key="id">
             <template is="seatCell" data="{{seat: seat, selectedId: selectedId}}" />
@@ -177,6 +181,10 @@
 
     <!-- 活动室：整间 / 座位两种形态 -->
     <block wx:elif="{{layoutType === 'ACTIVITY'}}">
+      <view class="activity-stage">
+        <view class="activity-curtain"></view>
+        <view class="activity-stage-text">舞台 · 前方</view>
+      </view>
       <view wx:if="{{view.activityRooms.length > 0}}" class="room-grid activity-room-grid">
         <block wx:for="{{view.activityRooms}}" wx:key="id">
           <template is="roomCard" data="{{room: item, selectedId: selectedId}}" />

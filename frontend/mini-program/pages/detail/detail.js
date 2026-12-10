@@ -3,7 +3,7 @@ const { ensureLogin, decorateBooking, statusLabel } = require('../../utils/util'
 const { venueImage } = require('../../utils/venueImages');
 
 const STATUS_TIPS = {
-  PENDING: '请在预约开始后 15 分钟内签到，超时未签到系统将自动释放并记一次违约。',
+  PENDING: '到场后扫描场地签到码签到，签到窗口为开始后 15 分钟内；超时未签到将释放场地并记一次违约。',
   CHECKED_IN: '已签到，请按时使用场地。',
   COMPLETED: '本次预约已完成。',
   CANCELLED: '本次预约已取消，名额已释放。',
@@ -40,7 +40,6 @@ Page({
     loading: true,
     booking: {},
     statusTip: '',
-    qr: '',
     extendOptions: [],
     canRenew: false,
     canCheckin: false,
@@ -94,11 +93,6 @@ Page({
             Number(raw.rescheduleCount || 0) < 1 &&
             toDate(raw.startAt).getTime() - Date.now() > 60 * 60 * 1000,
         });
-        if (raw.status === 'PENDING') {
-          that.loadQr();
-        } else {
-          that.setData({ qr: '' });
-        }
         that.prepareRenew(raw);
       })
       .catch(function (error) {
@@ -106,17 +100,6 @@ Page({
       })
       .finally(function () {
         that.setData({ loading: false });
-      });
-  },
-
-  loadQr() {
-    const that = this;
-    get('/bookings/' + this.data.id + '/qr')
-      .then(function (data) {
-        that.setData({ qr: data.dataUrl });
-      })
-      .catch(function () {
-        // 二维码加载失败不影响其他操作
       });
   },
 

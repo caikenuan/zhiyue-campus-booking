@@ -243,7 +243,7 @@ const totalTypeCount = computed(() => typeRows.value.reduce((sum, item) => sum +
 const typeOption = computed(() => ({
   color: PALETTE,
   tooltip: { trigger: 'item', formatter: '{b}：{c} 次（{d}%）' },
-  legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { color: '#64748B', fontSize: 12 } },
+  legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { color: '#64748B', fontSize: 13 } },
   series: [{
     type: 'pie',
     radius: ['44%', '66%'],
@@ -359,7 +359,7 @@ onMounted(load);
   border-radius: 6px;
   background: #eef4fd;
   color: #3976d9;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -377,7 +377,7 @@ onMounted(load);
   flex: 1;
   min-width: 0;
   margin-right: 10px;
-  font-size: 13px;
+  font-size: 14px;
   color: #1f2937;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -385,7 +385,7 @@ onMounted(load);
 }
 
 .insight-value {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: #0f172a;
   font-variant-numeric: tabular-nums;

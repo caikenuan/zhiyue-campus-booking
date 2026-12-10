@@ -107,7 +107,7 @@ function onCommand(command) {
   border-radius: 9px;
   background: linear-gradient(135deg, #3976d9, #2c5fb3);
   color: #fff;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: 1px;
   display: flex;
@@ -116,13 +116,13 @@ function onCommand(command) {
   box-shadow: 0 4px 12px rgba(57, 118, 217, 0.35);
 }
 .brand-name {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: #f8fafc;
   letter-spacing: 0.5px;
 }
 .brand-sub {
-  font-size: 11px;
+  font-size: 12px;
   color: #94a3b8;
   margin-top: 2px;
 }
@@ -155,13 +155,13 @@ function onCommand(command) {
   height: 60px;
 }
 .header-title {
-  font-size: 17px;
+  font-size: 19px;
   font-weight: 600;
   color: #0f172a;
 }
 .header-tip {
   margin-left: 12px;
-  font-size: 12px;
+  font-size: 13px;
   color: #94a3b8;
   padding: 2px 8px;
   border: 1px solid #e5e7eb;
@@ -173,7 +173,7 @@ function onCommand(command) {
   gap: 6px;
   cursor: pointer;
   color: #374151;
-  font-size: 13px;
+  font-size: 14px;
 }
 .main {
   padding: 20px;

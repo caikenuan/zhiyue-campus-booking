@@ -17,7 +17,7 @@
       <el-table :data="resources" size="small">
         <el-table-column prop="id" label="ID" width="60" />
         <el-table-column prop="name" label="场地名称" min-width="150" />
-        <el-table-column label="图片" width="90">
+        <el-table-column label="图片" width="180">
           <template #default="{ row }">
             <el-image
               v-if="row.imageUrl"
@@ -25,7 +25,7 @@
               :preview-src-list="[row.imageUrl]"
               preview-teleported
               fit="cover"
-              style="width: 56px; height: 40px; border-radius: 4px"
+              style="width: 148px; height: 96px; border-radius: 8px; border: 1px solid #e5e7eb; background: #f8fafc"
             />
             <span v-else class="muted">—</span>
           </template>
@@ -45,6 +45,19 @@
             <el-tag :type="row.status === 'OPEN' ? 'success' : 'info'" size="small">
               {{ row.status === 'OPEN' ? '开放' : '关闭' }}
             </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="签到码" width="180">
+          <template #default="{ row }">
+            <span v-if="row.checkinCode" class="checkin-code">{{ row.checkinCode }}</span>
+            <span v-else class="muted">未设置</span>
+            <el-button
+              v-if="row.checkinCode"
+              text
+              type="primary"
+              size="small"
+              @click="openQr(row)"
+            >签到牌</el-button>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="290" fixed="right">
@@ -98,7 +111,7 @@
                 v-if="form.imageUrl"
                 :src="form.imageUrl"
                 fit="cover"
-                style="width: 140px; height: 92px; border-radius: 6px"
+                style="width: 280px; height: 180px; border-radius: 10px"
               />
               <el-button v-else :icon="Upload">上传图片</el-button>
             </el-upload>
@@ -108,11 +121,34 @@
             <span class="muted upload-tip">jpg / png / webp，≤ 5 MB</span>
           </div>
         </el-form-item>
+        <el-form-item label="签到码">
+          <div class="upload-row">
+            <el-input
+              v-model="form.checkinCode"
+              maxlength="32"
+              placeholder="留空默认用房间号，如 A-201"
+              style="width: 220px"
+            />
+            <el-button @click="form.checkinCode = randomCheckinCode()">随机生成</el-button>
+          </div>
+          <div class="muted upload-tip">
+            默认使用房间号（门牌号）作为签到码，并张贴在场地现场；学生扫码或输入该码签到。
+          </div>
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
         <el-button type="primary" :loading="saving" @click="save">保存</el-button>
       </template>
+    </el-dialog>
+
+    <el-dialog v-model="qrVisible" title="场地签到牌" width="420px">
+      <div v-loading="qrLoading" class="qr-panel">
+        <div class="qr-resource">{{ qrResource?.name }}</div>
+        <img v-if="qrDataUrl" :src="qrDataUrl" class="qr-image" alt="场地签到二维码" />
+        <div class="qr-code">{{ qrResource?.checkinCode }}</div>
+        <div class="muted">打印后张贴在场地现场；学生用小程序「扫码签到」扫描，或在签到页输入上方签到码。</div>
+      </div>
     </el-dialog>
 
     <el-drawer v-model="maintenanceVisible" :title="`维护时段 · ${currentResource?.name || ''}`" size="520px">
@@ -249,6 +285,10 @@ const resources = ref([]);
 const dialogVisible = ref(false);
 const editingId = ref(null);
 const form = reactive(defaultForm());
+const qrVisible = ref(false);
+const qrLoading = ref(false);
+const qrResource = ref(null);
+const qrDataUrl = ref('');
 
 const maintenanceVisible = ref(false);
 const currentResource = ref(null);
@@ -412,7 +452,12 @@ function defaultForm() {
     status: 'OPEN',
     description: '',
     imageUrl: '',
+    checkinCode: '',
   };
+}
+
+function randomCheckinCode() {
+  return 'ZY-' + Math.random().toString(36).slice(2, 10).toUpperCase();
 }
 
 function resetForm(data = defaultForm()) {
@@ -450,8 +495,25 @@ function openEdit(row) {
     status: row.status,
     description: row.description || '',
     imageUrl: row.imageUrl || '',
+    checkinCode: row.checkinCode || '',
   });
   dialogVisible.value = true;
+}
+
+async function openQr(row) {
+  qrResource.value = row;
+  qrDataUrl.value = '';
+  qrVisible.value = true;
+  qrLoading.value = true;
+  try {
+    const { data } = await api.get(`/admin/resources/${row.id}/checkin-qr`);
+    qrResource.value = { ...row, checkinCode: data.checkinCode };
+    qrDataUrl.value = data.dataUrl;
+  } catch (error) {
+    ElMessage.error(errorMessage(error));
+  } finally {
+    qrLoading.value = false;
+  }
 }
 
 async function uploadImage(options) {
@@ -560,7 +622,42 @@ onMounted(load);
 }
 
 .upload-tip {
-  font-size: 12px;
+  font-size: 13px;
+}
+
+.checkin-code {
+  display: inline-block;
+  margin-right: 6px;
+  font-family: Consolas, Monaco, monospace;
+  font-size: 14px;
+  font-weight: 600;
+  color: #3976d9;
+}
+
+.qr-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.qr-resource {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.qr-image {
+  width: 260px;
+  height: 260px;
+}
+
+.qr-code {
+  font-family: Consolas, Monaco, monospace;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #3976d9;
 }
 
 .layout-tools {

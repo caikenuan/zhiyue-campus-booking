@@ -1,7 +1,7 @@
 <view class="page">
   <view class="scan-card">
     <view class="scan-title">扫码签到</view>
-    <view class="scan-tip">扫描场地二维码，或输入管理员提供的签到码；签到结果会实时显示。</view>
+    <view class="scan-tip">扫描张贴在场地现场的签到二维码，或输入管理员设置的场地签到码；签到结果会实时显示。</view>
     <button class="btn-primary scan-btn" bindtap="scan">打开相机扫码</button>
   </view>
 
@@ -30,7 +30,7 @@
     <input
       class="input"
       value="{{token}}"
-      placeholder="例如 demo-qr-token-0001"
+      placeholder="例如 D-301"
       bindinput="onTokenInput"
     />
     <button
@@ -41,7 +41,7 @@
       disabled="{{submitting}}"
     >提交签到码</button>
     <view class="muted" style="margin-top: 14rpx;">
-      演示环境可以直接使用种子数据里的签到码。
+      签到码默认就是场地门牌号（如 D-301），张贴在场地现场；直接用房间号输入即可。
     </view>
   </view>
 

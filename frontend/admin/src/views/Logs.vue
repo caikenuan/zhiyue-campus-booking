@@ -172,7 +172,7 @@ onMounted(load);
   background: #0f172a;
   color: #e2e8f0;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: 13px;
   overflow: auto;
 }
 </style>
