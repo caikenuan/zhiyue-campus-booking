@@ -325,6 +325,23 @@ test('S-01b 签到码扫码接口可完成签到', async () => {
   assert.equal(data.booking.status, 'CHECKED_IN');
 });
 
+test('S-01c 管理员设置的场地签到码可完成签到', async () => {
+  const bookingId = await createBooking(2, `${TOMORROW} 15:00`, `${TOMORROW} 15:30`);
+  await shiftBookingToPast(bookingId, 5);
+  const [rows] = await pool.query('SELECT checkin_code FROM resources WHERE id = ?', [2]);
+  const code = rows[0].checkin_code;
+  assert.ok(code, '场地应已配置签到码');
+
+  const { status, data } = await api('/bookings/checkin', {
+    method: 'POST',
+    token: studentToken,
+    body: { qrToken: code },
+  });
+  assert.equal(status, 200, JSON.stringify(data));
+  assert.equal(data.booking.id, bookingId);
+  assert.equal(data.booking.status, 'CHECKED_IN');
+});
+
 test('S-02 开始前签到返回 409 INVALID_STATE', async () => {
   const { status, data } = await api(`/bookings/${bookings.beforeStart}/checkin`, {
     method: 'POST',

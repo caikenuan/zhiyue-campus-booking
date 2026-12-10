@@ -3,7 +3,7 @@
     <div class="page-header">
       <div>
         <h2 class="page-title">运营仪表盘</h2>
-        <div class="page-subtitle">今日预约、签到、审批与近 7 天趋势概览</div>
+        <div class="page-subtitle">今日预约、签到、审批与场地概况</div>
       </div>
       <el-button :icon="Refresh" @click="load">刷新</el-button>
     </div>
@@ -47,13 +47,6 @@
     </div>
 
     <div class="chart-grid">
-      <ChartCard
-        title="近 7 天预约趋势"
-        tip="每日创建预约量"
-        :option="dailyOption"
-        :has-data="charts.daily.length > 0"
-        empty-text="近 7 天暂无预约数据"
-      />
       <ChartCard
         title="高峰时段分布"
         tip="近 7 天按开始时间统计"
@@ -123,26 +116,9 @@ const stats = ref({
   suspendedUsers: 0,
 });
 const recentBookings = ref([]);
-const charts = ref({ daily: [], hourly: [], typeDistribution: [], topResources: [] });
+const charts = ref({ hourly: [], typeDistribution: [], topResources: [] });
 
 const hasHourly = computed(() => charts.value.hourly.some((item) => item.count > 0));
-
-const dailyOption = computed(() => ({
-  grid: { left: 40, right: 16, top: 20, bottom: 30 },
-  tooltip: { trigger: 'axis' },
-  xAxis: {
-    type: 'category',
-    data: charts.value.daily.map((item) => item.date.slice(5)),
-    ...AXIS,
-  },
-  yAxis: { type: 'value', minInterval: 1, ...AXIS, ...SPLIT },
-  series: [{
-    type: 'bar',
-    data: charts.value.daily.map((item) => item.count),
-    barWidth: 18,
-    itemStyle: { color: '#3976D9', borderRadius: [4, 4, 0, 0] },
-  }],
-}));
 
 const hourlyOption = computed(() => {
   const hours = Array.from({ length: 24 }, (_, hour) => hour);
@@ -172,7 +148,7 @@ const hourlyOption = computed(() => {
 const typeOption = computed(() => ({
   color: PALETTE,
   tooltip: { trigger: 'item', formatter: '{b}：{c} 次（{d}%）' },
-  legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { color: '#64748B', fontSize: 12 } },
+  legend: { bottom: 0, itemWidth: 10, itemHeight: 10, textStyle: { color: '#64748B', fontSize: 13 } },
   series: [{
     type: 'pie',
     radius: ['46%', '68%'],

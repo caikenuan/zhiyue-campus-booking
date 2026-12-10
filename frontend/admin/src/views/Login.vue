@@ -124,7 +124,7 @@ h1 {
 p {
   margin: 0;
   color: #6b7280;
-  font-size: 13px;
+  font-size: 14px;
 }
 .submit {
   width: 100%;
@@ -136,7 +136,7 @@ p {
   padding-top: 16px;
 }
 .demo-title {
-  font-size: 12px;
+  font-size: 13px;
   color: #9ca3af;
   margin-bottom: 8px;
 }
@@ -152,7 +152,7 @@ p {
   padding: 8px 10px;
   margin-bottom: 8px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 14px;
   color: #374151;
 }
 .demo-row:hover {
@@ -164,7 +164,7 @@ p {
 }
 .note {
   margin-top: 14px;
-  font-size: 12px;
+  font-size: 13px;
   color: #9ca3af;
   line-height: 1.6;
   text-align: center;

@@ -109,7 +109,7 @@ onMounted(load);
 }
 .rule-label {
   color: #6b7280;
-  font-size: 13px;
+  font-size: 14px;
 }
 .rule-value {
   font-size: 23px;
@@ -119,7 +119,7 @@ onMounted(load);
 }
 .rule-note {
   color: #9ca3af;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
 }
 .rule-list {

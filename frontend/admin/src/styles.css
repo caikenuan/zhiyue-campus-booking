@@ -22,6 +22,11 @@
   --el-color-primary-light-9: #ecf2fc;
   --el-color-primary-dark-2: #2c5fb3;
   --el-border-radius-base: 6px;
+  /* 整体字号放大一档 */
+  --el-font-size-base: 16px;
+  --el-font-size-medium: 15px;
+  --el-font-size-small: 15px;
+  --el-font-size-extra-small: 14px;
 }
 
 * {
@@ -36,6 +41,7 @@ body,
   background: var(--zy-page);
   color: var(--zy-text);
   font-family: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif;
+  font-size: 16px;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -58,14 +64,14 @@ body,
 
 .page-title {
   margin: 0;
-  font-size: 20px;
+  font-size: 23px;
   font-weight: 600;
   color: #0f172a;
 }
 
 .page-subtitle {
   color: var(--zy-text-2);
-  font-size: 13px;
+  font-size: 15px;
   margin-top: 4px;
 }
 
@@ -106,11 +112,11 @@ body,
 
 .stat-label {
   color: var(--zy-text-2);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .stat-value {
-  font-size: 30px;
+  font-size: 32px;
   font-weight: 700;
   margin-top: 6px;
   color: #0f172a;
@@ -119,7 +125,7 @@ body,
 
 .stat-hint {
   color: var(--zy-text-3);
-  font-size: 12px;
+  font-size: 13px;
   margin-top: 4px;
 }
 
@@ -129,7 +135,7 @@ body,
 
 .mono {
   font-family: Consolas, "Courier New", monospace;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 /* 图表卡片 */
@@ -149,13 +155,13 @@ body,
 }
 
 .chart-title {
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
   color: #0f172a;
 }
 
 .chart-tip {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--zy-text-3);
 }
 
@@ -170,7 +176,7 @@ body,
   align-items: center;
   justify-content: center;
   color: var(--zy-text-3);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 /* 表格/表单微调 */

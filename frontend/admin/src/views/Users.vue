@@ -412,13 +412,13 @@ onMounted(load);
 }
 
 .credit-value.small {
-  font-size: 13px;
+  font-size: 14px;
   line-height: 32px;
   font-weight: 600;
 }
 
 .credit-tip {
   margin-top: 10px;
-  font-size: 12px;
+  font-size: 13px;
 }
 </style>

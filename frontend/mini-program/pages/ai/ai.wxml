@@ -3,7 +3,7 @@
     <view class="hero-copy">
       <view class="hero-title">AI 找位助手</view>
       <view class="hero-tip">
-        用一句话描述时间、人数和场地类型，帮你找最合适的空位；信息不全时会继续追问。
+        用一句话描述时间、人数和场地类型，帮你找最合适的空位。找不到会退回普通搜索。
       </view>
     </view>
     <view class="hero-icon">
@@ -11,8 +11,7 @@
     </view>
   </view>
 
-  <view class="card ask-card">
-    <view class="ask-label">描述你的需求</view>
+  <view class="card">
     <textarea
       class="ai-input"
       value="{{message}}"
@@ -31,100 +30,40 @@
         data-text="{{item}}"
       >{{item}}</view>
     </view>
-    <view wx:if="{{quickReplies.length > 0}}" class="quick-block">
-      <view class="example-label">快速补充</view>
-      <view class="quick-row">
-        <view
-          wx:for="{{quickReplies}}"
-          wx:key="*this"
-          class="quick-chip"
-          bindtap="useQuickReply"
-          data-text="{{item}}"
-        >{{item}}</view>
-      </view>
-    </view>
-    <view class="ask-actions">
-      <button class="btn-ghost btn-small clear-btn" bindtap="clearAll">清空</button>
-      <button
-        class="btn-primary ask-btn"
-        bindtap="ask"
-        loading="{{loading}}"
-        disabled="{{loading}}"
-      >帮我找空位</button>
-    </view>
-  </view>
-
-  <view wx:if="{{conversation.length > 0}}" class="card chat-card">
-    <view class="section-title chat-title">对话</view>
-    <view
-      wx:for="{{conversation}}"
-      wx:key="index"
-      class="chat-row {{item.role === 'user' ? 'chat-user' : 'chat-assistant'}}"
-    >
-      <view class="chat-bubble">{{item.text}}</view>
-    </view>
-  </view>
-
-  <view wx:if="{{loading}}" class="card loading-card">
-    <view class="loading-dot"></view>
-    <view class="muted">正在查询实时空位...</view>
-  </view>
-
-  <view wx:if="{{errorText}}" class="card error-card">
-    <view class="error-text">{{errorText}}</view>
-    <button class="btn-ghost btn-small" bindtap="retry">重新搜索</button>
+    <button
+      class="btn-primary ask-btn"
+      bindtap="ask"
+      loading="{{loading}}"
+    >帮我找空位</button>
   </view>
 
   <block wx:if="{{loaded}}">
     <view class="card interp-card">
       <view class="between">
-        <view class="section-title interp-title">需求理解结果</view>
-        <view class="tag {{sourceLabel === '大模型解析' ? 'tag-green' : 'tag-blue'}}">{{sourceLabel}}</view>
+        <view class="section-title interp-title">需求理解</view>
+        <view class="tag tag-green">{{sourceLabel}}</view>
       </view>
-      <view class="interp-grid">
-        <view
-          wx:for="{{interpretationItems}}"
-          wx:key="key"
-          class="interp-item {{item.missing ? 'interp-missing' : ''}}"
-        >
-          <view class="interp-label">{{item.label}}</view>
-          <view class="interp-value">{{item.value}}</view>
-        </view>
-      </view>
-      <view wx:if="{{missingLabels.length > 0}}" class="follow-card">
-        <view class="follow-title">还需要确认</view>
-        <view wx:for="{{followUpQuestions}}" wx:key="*this" class="follow-question">· {{item}}</view>
-        <view class="follow-tip">在上方补充后再次搜索，我会带上本轮已有条件重新匹配。</view>
+      <view class="interp-text">{{interpretationText}}</view>
+      <view class="interp-tip">
+        未配置大模型时使用内置规则解析，演示环境同样可用。
       </view>
     </view>
 
-    <view wx:if="{{trialTip}}" class="trial-tip">{{trialTip}}</view>
     <view wx:if="{{note}}" class="card note-card">
       <view class="muted">{{note}}</view>
     </view>
 
     <view class="result-head">
       <view class="section-title result-title">推荐结果</view>
-      <view class="result-actions">
-        <view wx:if="{{candidates.length > 0}}" class="muted">{{candidates.length}} 个候选</view>
-        <view class="reset-link" bindtap="research">重新搜索</view>
-      </view>
+      <view wx:if="{{candidates.length > 0}}" class="muted">{{candidates.length}} 个空闲场地</view>
     </view>
 
-    <view wx:if="{{candidates.length === 0}}" class="empty">
-      暂时没有匹配的空位，换个时间或场地类型试试
-    </view>
+    <view wx:if="{{candidates.length === 0}}" class="empty">暂时没有匹配的空位，换个时间或场地类型试试</view>
 
     <view wx:for="{{candidates}}" wx:key="resourceId" class="candidate-card">
       <view class="candidate-thumb">
-        <image
-          class="candidate-img"
-          src="{{item.image}}"
-          mode="aspectFill"
-          lazy-load
-          binderror="onCandidateImageError"
-          data-index="{{index}}"
-        />
+        <image class="candidate-img" src="{{item.image}}" mode="aspectFill" lazy-load />
+        <view class="thumb-badge">示意图</view>
       </view>
       <view class="candidate-body">
         <view class="between">
@@ -134,10 +73,7 @@
         <view class="candidate-meta">
           {{item.building}} {{item.room}} · 可容纳 {{item.capacity}} 人
         </view>
-        <view class="candidate-time-row">
-          <view class="candidate-time">{{item.timeText}}</view>
-          <view wx:if="{{item.remainingText}}" class="tag tag-green">{{item.remainingText}}</view>
-        </view>
+        <view class="candidate-time">{{item.timeText}}</view>
         <view class="candidate-reason">{{item.reason}}</view>
         <view class="candidate-actions">
           <button class="btn-ghost btn-small" bindtap="goVenue" data-index="{{index}}">看场地</button>
@@ -148,6 +84,6 @@
   </block>
 
   <view class="rule-tip">
-    未配置大模型时使用内置规则匹配；AI 只负责理解需求，实际空位由系统实时查询数据库，避免推荐已被占用的时段。
+    AI 只负责理解你的需求，实际空位由系统实时查询数据库，避免推荐已被占用的时段。
   </view>
 </view>
