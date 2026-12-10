@@ -33,6 +33,26 @@ services:
         max-size: "20m"
         max-file: "7"
 
+  # S3 兼容对象存储：场地图片、签到照片。Bucket 设为匿名只读，Nginx 通过 /media/ 对外提供访问。
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${STORAGE_ACCESS_KEY:?请在 deploy/.env 设置 STORAGE_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${STORAGE_SECRET_KEY:?请在 deploy/.env 设置 STORAGE_SECRET_KEY}
+      TZ: Asia/Shanghai
+    volumes:
+      - minio_data:/data
+    expose:
+      - "9000"
+      - "9001"
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+
   backend:
     build:
       context: ..
@@ -66,6 +86,8 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+      minio:
+        condition: service_started
     expose:
       - "3000"
     logging:
@@ -91,6 +113,8 @@ services:
     depends_on:
       backend:
         condition: service_started
+      minio:
+        condition: service_started
     logging:
       driver: json-file
       options:
@@ -99,4 +123,5 @@ services:
 
 volumes:
   mysql_data:
+  minio_data:
   uploads_data:
