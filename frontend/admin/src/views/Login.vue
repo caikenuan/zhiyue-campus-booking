@@ -4,7 +4,7 @@
       <div class="brand">
         <div class="logo">智约</div>
         <h1>校园共享空间管理后台</h1>
-        <p>《专业基础实践》课程项目 · 本地演示</p>
+        <p>《专业基础实践》课程项目 · 校园共享空间预约</p>
       </div>
 
       <el-form :model="form" label-position="top" @submit.prevent="submit">
