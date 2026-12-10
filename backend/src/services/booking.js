@@ -524,11 +524,62 @@ async function assertCheckInPermission(executor, actor, booking, method) {
   throw new AppError(403, ErrorCodes.FORBIDDEN, '只能签到本人的预约');
 }
 
+// 场地签到码（管理员设置、张贴在场地现场）：解析出场地后，
+// 取当前用户在该场地最近的一条待签到预约，交给后面的时间窗校验。
+async function resolveVenueCheckinCode(actor, code) {
+  const [resources] = await pool.query(
+    'SELECT id FROM resources WHERE checkin_code = ? LIMIT 1',
+    [code],
+  );
+  if (resources.length === 0) return { matched: false, row: null };
+
+  const resourceId = Number(resources[0].id);
+  if (actor.role !== 'STUDENT') return { matched: true, row: null };
+
+  const [rows] = await pool.query(
+    `${BOOKING_SELECT}
+      WHERE b.resource_id = ? AND b.user_id = ? AND b.status = 'PENDING'
+      ORDER BY b.start_at DESC`,
+    [resourceId, actor.id],
+  );
+  if (rows.length === 0) return { matched: true, row: null };
+
+  const current = now();
+  const inWindow = rows.find((candidate) => {
+    const start = parseDateTime(candidate.start_at);
+    return current >= start && current <= addMinutes(start, RULES.checkinGraceMinutes);
+  });
+  if (inWindow) return { matched: true, row: inWindow };
+
+  // 不在窗口内时取时间最近的一条，让后续校验返回“未到时间/已超时”的准确提示。
+  const nearest = rows.reduce((best, candidate) => {
+    const diff = Math.abs(current - parseDateTime(candidate.start_at));
+    if (!best || diff < best.diff) return { row: candidate, diff };
+    return best;
+  }, null);
+  return { matched: true, row: nearest.row };
+}
+
 export async function checkIn(actor, { bookingId, qrToken, method = 'QR', photoUrl = null }) {
   let row = null;
   if (qrToken) {
     const [rows] = await pool.query(`${BOOKING_SELECT} WHERE b.qr_token = ? LIMIT 1`, [qrToken]);
     row = rows[0];
+    if (!row) {
+      const venue = await resolveVenueCheckinCode(actor, qrToken);
+      if (venue.matched) {
+        if (!venue.row) {
+          throw new AppError(
+            404,
+            ErrorCodes.INVALID_QR,
+            actor.role === 'STUDENT'
+              ? '该场地当前没有你的待签到预约'
+              : '管理员请使用「辅助签到」为现场学生签到',
+          );
+        }
+        row = venue.row;
+      }
+    }
   } else if (bookingId) {
     row = await getBookingRow(pool, bookingId);
   }

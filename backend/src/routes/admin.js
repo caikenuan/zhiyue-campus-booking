@@ -1,4 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
+import QRCode from 'qrcode';
 import { z } from 'zod';
 import { RULES } from '../config.js';
 import { pool } from '../db.js';
@@ -37,6 +39,8 @@ const resourceSchema = z.object({
   description: z.string().max(255).optional().nullable(),
   // 由 /api/uploads 返回的 URL；只存 URL，不接收二进制
   imageUrl: z.string().trim().max(500).optional().nullable(),
+  // 场地固定签到码由管理员设置，留空时自动生成
+  checkinCode: z.string().trim().max(32).optional().nullable(),
 });
 
 const seatConfigSchema = z.object({
@@ -78,6 +82,27 @@ const appealHandleSchema = z.object({
   decision: z.enum(['APPROVED', 'REJECTED']),
   result: z.string().max(255).optional(),
 });
+
+// 签到码默认就是门牌号（如 A-201、1号场），也允许管理员自定义。
+const CHECKIN_CODE_PATTERN = /^[一-龥A-Za-z0-9_-]{1,32}$/;
+
+function newCheckinCode() {
+  return `ZY-${randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase()}`;
+}
+
+function normalizeCheckinCode(value, fallback = null) {
+  const code = String(value || '').trim().toUpperCase();
+  // 编辑时留空表示沿用原签到码，避免每次改场地信息都让已张贴的码失效。
+  if (!code) return fallback || newCheckinCode();
+  if (!CHECKIN_CODE_PATTERN.test(code)) {
+    throw new AppError(
+      400,
+      ErrorCodes.VALIDATION_ERROR,
+      '签到码只能包含中文、字母、数字、下划线和短横线，长度 1-32 位',
+    );
+  }
+  return code;
+}
 
 async function assertResourceScope(actor, resourceId) {
   if (actor.role === 'COLLEGE_ADMIN') return;
@@ -177,7 +202,7 @@ router.get('/resources', asyncHandler(async (req, res) => {
       : 'SELECT * FROM resources ORDER BY id',
     managed ? [managed] : [],
   );
-  res.json({ items: rows.map(mapResource) });
+  res.json({ items: rows.map((row) => mapResource(row, { includeCheckinCode: true })) });
 }));
 
 router.post('/resources', requireRole('COLLEGE_ADMIN'), validate(resourceSchema), asyncHandler(async (req, res) => {
@@ -187,22 +212,32 @@ router.post('/resources', requireRole('COLLEGE_ADMIN'), validate(resourceSchema)
   if (openTo <= openFrom) {
     throw new AppError(400, ErrorCodes.VALIDATION_ERROR, '关闭时间必须晚于开放时间');
   }
-  const [result] = await pool.query(
-    `INSERT INTO resources
-       (name, type, building, room, capacity, open_from, open_to, status, description, image_url)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [body.name, body.type, body.building, body.room, body.capacity, openFrom, openTo, body.status, body.description || null, body.imageUrl || null],
-  );
+  // 新增场地时留空则默认用房间号（门牌号）当签到码。
+  const checkinCode = normalizeCheckinCode(body.checkinCode, normalizeCheckinCode(body.room));
+  let result;
+  try {
+    [result] = await pool.query(
+      `INSERT INTO resources
+         (name, type, building, room, capacity, open_from, open_to, status, description, image_url, checkin_code)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [body.name, body.type, body.building, body.room, body.capacity, openFrom, openTo, body.status, body.description || null, body.imageUrl || null, checkinCode],
+    );
+  } catch (error) {
+    if (error && error.code === 'ER_DUP_ENTRY') {
+      throw new AppError(409, ErrorCodes.CONFLICT, '签到码已被其他场地使用，请换一个');
+    }
+    throw error;
+  }
   await writeLog(pool, {
     actorId: req.user.id,
     action: 'RESOURCE_CREATED',
     targetType: 'resource',
     targetId: result.insertId,
     resourceId: result.insertId,
-    detail: body,
+    detail: { ...body, checkinCode },
   });
   const [rows] = await pool.query('SELECT * FROM resources WHERE id = ?', [result.insertId]);
-  res.status(201).json({ resource: mapResource(rows[0]) });
+  res.status(201).json({ resource: mapResource(rows[0], { includeCheckinCode: true }) });
 }));
 
 router.put('/resources/:id', validate(resourceSchema), asyncHandler(async (req, res) => {
@@ -213,13 +248,24 @@ router.put('/resources/:id', validate(resourceSchema), asyncHandler(async (req, 
   if (openTo <= openFrom) {
     throw new AppError(400, ErrorCodes.VALIDATION_ERROR, '关闭时间必须晚于开放时间');
   }
-  const [result] = await pool.query(
-    `UPDATE resources
-        SET name = ?, type = ?, building = ?, room = ?, capacity = ?,
-            open_from = ?, open_to = ?, status = ?, description = ?, image_url = ?
-      WHERE id = ?`,
-    [body.name, body.type, body.building, body.room, body.capacity, openFrom, openTo, body.status, body.description || null, body.imageUrl || null, req.params.id],
-  );
+  const existing = await getResourceForAdmin(req.params.id);
+  const checkinCode = normalizeCheckinCode(body.checkinCode, existing.checkin_code);
+  let result;
+  try {
+    [result] = await pool.query(
+      `UPDATE resources
+          SET name = ?, type = ?, building = ?, room = ?, capacity = ?,
+              open_from = ?, open_to = ?, status = ?, description = ?, image_url = ?,
+              checkin_code = ?
+        WHERE id = ?`,
+      [body.name, body.type, body.building, body.room, body.capacity, openFrom, openTo, body.status, body.description || null, body.imageUrl || null, checkinCode, req.params.id],
+    );
+  } catch (error) {
+    if (error && error.code === 'ER_DUP_ENTRY') {
+      throw new AppError(409, ErrorCodes.CONFLICT, '签到码已被其他场地使用，请换一个');
+    }
+    throw error;
+  }
   if (result.affectedRows === 0) {
     throw new AppError(404, ErrorCodes.NOT_FOUND, '场地不存在');
   }
@@ -229,10 +275,21 @@ router.put('/resources/:id', validate(resourceSchema), asyncHandler(async (req, 
     targetType: 'resource',
     targetId: Number(req.params.id),
     resourceId: Number(req.params.id),
-    detail: body,
+    detail: { ...body, checkinCode },
   });
   const [rows] = await pool.query('SELECT * FROM resources WHERE id = ?', [req.params.id]);
-  res.json({ resource: mapResource(rows[0]) });
+  res.json({ resource: mapResource(rows[0], { includeCheckinCode: true }) });
+}));
+
+// 场地签到牌：把签到码生成二维码，管理员可打印张贴在场地现场。
+router.get('/resources/:id/checkin-qr', asyncHandler(async (req, res) => {
+  await assertResourceScope(req.user, req.params.id);
+  const resource = await getResourceForAdmin(req.params.id);
+  if (!resource.checkin_code) {
+    throw new AppError(409, ErrorCodes.INVALID_STATE, '该场地还没有签到码，请先在编辑页生成并保存');
+  }
+  const dataUrl = await QRCode.toDataURL(resource.checkin_code, { width: 360, margin: 1 });
+  res.json({ checkinCode: resource.checkin_code, dataUrl });
 }));
 
 router.delete('/resources/:id', requireRole('COLLEGE_ADMIN'), asyncHandler(async (req, res) => {
@@ -266,7 +323,7 @@ router.get('/resources/:id/layout', asyncHandler(async (req, res) => {
     [resource.id],
   );
   res.json({
-    resource: mapResource(resource),
+    resource: mapResource(resource, { includeCheckinCode: true }),
     seats: rows.map((row) => ({
       id: Number(row.id),
       code: row.seat_code,

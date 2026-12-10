@@ -47,8 +47,11 @@ CREATE TABLE resources (
   description VARCHAR(255) NULL,
   -- 场地图片只存对象存储 URL，不存二进制
   image_url VARCHAR(500) NULL,
+  -- 场地固定签到码：由管理员设置/生成，张贴在场地现场，学生扫码或输入后签到
+  checkin_code VARCHAR(64) NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
+  UNIQUE KEY uk_resources_checkin_code (checkin_code),
   KEY idx_resources_type (type),
   KEY idx_resources_status (status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

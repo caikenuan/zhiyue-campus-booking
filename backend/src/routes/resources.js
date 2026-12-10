@@ -18,7 +18,7 @@ const TYPE_LABELS = {
   SPORTS: '运动场地',
 };
 
-export function mapResource(resource) {
+export function mapResource(resource, options = {}) {
   return {
     id: Number(resource.id),
     name: resource.name,
@@ -34,6 +34,8 @@ export function mapResource(resource) {
     status: resource.status,
     description: resource.description,
     imageUrl: resource.image_url || null,
+    // 签到码只返回给管理员；学生端靠现场扫码/输入，不能从接口批量拿码
+    ...(options.includeCheckinCode ? { checkinCode: resource.checkin_code || null } : {}),
   };
 }
 
