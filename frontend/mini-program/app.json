@@ -15,14 +15,14 @@
   ],
   "window": {
     "backgroundTextStyle": "dark",
-    "navigationBarBackgroundColor": "#F5F1E9",
+    "navigationBarBackgroundColor": "#F5F1E8",
     "navigationBarTitleText": "智约",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#F5F1E9"
+    "backgroundColor": "#F5F1E8"
   },
   "tabBar": {
     "color": "#89847D",
-    "selectedColor": "#A47B55",
+    "selectedColor": "#967452",
     "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [

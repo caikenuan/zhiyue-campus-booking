@@ -39,7 +39,7 @@
 .ai-card {
   display: flex;
   align-items: center;
-  background: linear-gradient(135deg, #F1E6D7, #E8D9C4);
+  background: linear-gradient(135deg, #EFE4D3, #E6D6BE);
   border: 1rpx solid #E3D2BB;
   border-radius: 32rpx;
   padding: 28rpx 30rpx;
@@ -78,7 +78,7 @@
 .ai-sub {
   margin-top: 8rpx;
   font-size: 23rpx;
-  color: #8E7358;
+  color: #8A6A4C;
 }
 
 .ai-go {

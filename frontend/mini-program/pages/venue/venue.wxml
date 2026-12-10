@@ -4,7 +4,6 @@
   <block wx:else>
     <view class="cover-wrap">
       <image class="venue-cover" src="{{resource.image}}" mode="aspectFill" />
-      <view class="cover-badge">场景示意图</view>
     </view>
 
     <view class="card head-card">
@@ -87,7 +86,7 @@
     </view>
 
     <view class="rule-tip">
-      场地图片为符合空间类型的场景参考图（示意图），实际环境以现场为准。
+      场地照片由管理后台统一维护，如与现场不符可向管理员反馈。
     </view>
   </block>
 </view>
