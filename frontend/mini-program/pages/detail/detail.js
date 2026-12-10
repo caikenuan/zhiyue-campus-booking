@@ -1,5 +1,6 @@
 const { get, post, showError } = require('../../utils/request');
 const { ensureLogin, decorateBooking, statusLabel } = require('../../utils/util');
+const { venueImage } = require('../../utils/venueImages');
 
 const STATUS_TIPS = {
   PENDING: '请在预约开始后 15 分钟内签到，超时未签到系统将自动释放并记一次违约。',
@@ -81,6 +82,7 @@ Page({
           checkedInText: raw.checkedInAt ? String(raw.checkedInAt).slice(0, 16) : '',
           checkinPhotoUrl: raw.checkinPhotoUrl || '',
           cancelReason: raw.cancelReason || '',
+          image: venueImage(raw.resourceId, raw.resourceType),
         });
         that.setData({
           booking: decorated,
@@ -172,6 +174,10 @@ Page({
       .finally(function () {
         that.setData({ submitting: false });
       });
+  },
+
+  goScanCheckin() {
+    wx.navigateTo({ url: '/pages/checkin/checkin' });
   },
 
   cancel() {

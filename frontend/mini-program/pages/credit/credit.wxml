@@ -5,6 +5,7 @@
       <view class="score-tag">我的信用</view>
     </view>
     <view class="score-value">{{score}}</view>
+    <view class="score-level {{levelClass}}">{{levelLabel}}等级</view>
     <view class="score-user">{{student.name}} · {{student.studentNo}}</view>
   </view>
 
@@ -27,12 +28,16 @@
       <text>累计 3 次暂停预约</text>
       <text class="rule-strong">7 天</text>
     </view>
+    <view class="rule-row">
+      <text>信用等级</text>
+      <text class="rule-strong">90+ 优秀 · 80+ 良好 · 70+ 一般</text>
+    </view>
     <view class="muted rule-tip">
       超时未签到会被系统自动释放并记违约，对处理结果有异议可以提交申诉。
     </view>
   </view>
 
-  <view class="card">
+  <view id="records-section" class="card">
     <view class="section-title">信用记录</view>
     <view wx:if="{{loading}}" class="empty">加载中...</view>
     <view wx:elif="{{records.length === 0}}" class="empty">暂无信用记录，继续保持</view>
@@ -42,7 +47,10 @@
         <view class="muted">{{item.occurredText}} · {{item.resource_name || '预约 #' + item.booking_id}}</view>
         <view wx:if="{{item.note}}" class="muted">{{item.note}}</view>
       </view>
-      <view class="tag {{item.status === 'VALID' ? 'tag-red' : 'tag-gray'}}">{{item.statusLabel}}</view>
+      <view class="record-side">
+        <view class="record-delta {{item.deltaClass}}">{{item.deltaText}}</view>
+        <view class="tag {{item.status === 'VALID' ? 'tag-red' : 'tag-gray'}}">{{item.statusLabel}}</view>
+      </view>
     </view>
   </view>
 
@@ -57,7 +65,7 @@
     </view>
   </view>
 
-  <view class="card">
+  <view id="appeals-section" class="card">
     <view class="section-title">我的申诉</view>
     <view wx:if="{{appeals.length === 0}}" class="empty">暂无申诉记录</view>
     <view wx:for="{{appeals}}" wx:key="id" class="record-row">

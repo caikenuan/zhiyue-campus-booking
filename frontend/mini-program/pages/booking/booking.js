@@ -1,6 +1,7 @@
 const app = getApp();
 const { get, post, showError } = require('../../utils/request');
 const { ensureLogin, today, tomorrow, dateLabel, typeLabel } = require('../../utils/util');
+const { venueImage } = require('../../utils/venueImages');
 
 const STEP_MINUTES = 30;
 const MAX_MINUTES = 240;
@@ -38,6 +39,8 @@ Page({
     bookingId: null,
     resourceId: null,
     resource: {},
+    image: '',
+    fallbackImage: '',
     date: '',
     dateTabs: [],
     loading: true,
@@ -76,7 +79,15 @@ Page({
       this.loadRescheduleBooking(options.bookingId);
     } else {
       this.loadResource();
-      this.loadAvailability(dateText, decodeURIComponent(options.segmentStart || ''));
+      const segmentStart = decodeURIComponent(options.segmentStart || '');
+      const segmentEnd = decodeURIComponent(options.segmentEnd || '');
+      let preferredMinutes = 0;
+      if (segmentStart && segmentEnd) {
+        preferredMinutes = Math.round(
+          (toDate(segmentEnd).getTime() - toDate(segmentStart).getTime()) / 60000,
+        );
+      }
+      this.loadAvailability(dateText, segmentStart, preferredMinutes);
     }
   },
 
@@ -103,6 +114,8 @@ Page({
             type: booking.resourceType,
             typeLabel: typeLabel(booking.resourceType),
           },
+          image: venueImage(booking.resourceId, booking.resourceType),
+          fallbackImage: venueImage(booking.resourceId, booking.resourceType),
           date: startDate,
           originalBooking: booking,
           selectedSeat: booking.seatId
@@ -136,6 +149,8 @@ Page({
           resource: Object.assign({}, data.resource, {
             typeLabel: typeLabel(data.resource.type),
           }),
+          image: venueImage(data.resource.id, data.resource.type, data.resource.imageUrl),
+          fallbackImage: venueImage(data.resource.id, data.resource.type),
         });
       })
       .catch(function (error) {
@@ -177,8 +192,12 @@ Page({
 
         let startIndex = 0;
         if (preferredStart) {
+          // segmentStart 可能是完整时间（YYYY-MM-DD HH:mm:ss），这里统一取 HH:mm 比较。
+          const preferredTime = preferredStart.length > 5
+            ? preferredStart.slice(11, 16)
+            : preferredStart;
           const found = options.findIndex(function (item) {
-            return item.value.slice(11, 16) === preferredStart;
+            return item.value.slice(11, 16) === preferredTime;
           });
           if (found >= 0) startIndex = found;
         }
@@ -303,19 +322,59 @@ Page({
         '/pages/seat/seat?resourceId=' + this.data.resourceId +
         '&date=' + this.data.date +
         '&startAt=' + encodeURIComponent(selected.start.value) +
-        '&endAt=' + encodeURIComponent(selected.duration.end),
+        '&endAt=' + encodeURIComponent(selected.duration.end) +
+        '&return=1',
       events: {
-        seatSelected: function (seat) {
-          that.setData({ selectedSeat: seat });
-          that.updateConfirm(that.data.startIndex, that.data.durationIndex);
+        seatSelected: function (payload) {
+          that.applySeatSelection(payload);
         },
       },
     });
   },
 
+  // 选座页可能同时调整了日期/时间，这里把结果同步回确认页。
+  applySeatSelection(payload) {
+    const that = this;
+    const seat = payload && payload.seat ? payload.seat : payload;
+    if (!seat) return;
+    const date = (payload && payload.date) || this.data.date;
+    const startAt = (payload && payload.startAt) || '';
+    const endAt = (payload && payload.endAt) || '';
+    const currentStart = this.data.startOptions[this.data.startIndex];
+    const currentDuration = this.data.durationOptions[this.data.durationIndex];
+    const startChanged = Boolean(startAt) && (
+      date !== this.data.date ||
+      !currentStart ||
+      startAt.slice(0, 16) !== currentStart.value.slice(0, 16)
+    );
+    const minutes = startAt && endAt
+      ? Math.round((toDate(endAt).getTime() - toDate(startAt).getTime()) / 60000)
+      : 0;
+
+    const apply = function () {
+      that.setData({ selectedSeat: seat });
+      that.updateConfirm(that.data.startIndex, that.data.durationIndex);
+    };
+
+    if (startChanged) {
+      this.loadAvailability(date, startAt.slice(11, 16), minutes).then(apply);
+      return;
+    }
+    if (minutes && currentDuration && endAt.slice(0, 16) !== currentDuration.end.slice(0, 16)) {
+      this.rebuildDurations(this.data.startIndex, minutes);
+    }
+    apply();
+  },
+
   acknowledgeNotice() {
     app.globalData.bookingNoticeShown = true;
     this.setData({ noticeVisible: false });
+  },
+
+  onImageError() {
+    if (this.data.fallbackImage && this.data.image !== this.data.fallbackImage) {
+      this.setData({ image: this.data.fallbackImage });
+    }
   },
 
   openNotice() {

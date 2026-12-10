@@ -3,18 +3,45 @@ const { ensureLogin, decorateBooking } = require('../../utils/util');
 const { venueImage } = require('../../utils/venueImages');
 
 const TABS = [
-  { value: '', label: '全部' },
-  { value: 'PENDING', label: '待签到' },
-  { value: 'CHECKED_IN', label: '已签到' },
-  { value: 'COMPLETED', label: '已完成' },
-  { value: 'CANCELLED', label: '已取消' },
+  { value: 'ALL', label: '全部', statuses: [] },
+  { value: 'PENDING', label: '待签到', statuses: ['PENDING', 'PENDING_APPROVAL'] },
+  { value: 'DONE', label: '已完成', statuses: ['CHECKED_IN', 'COMPLETED'] },
+  { value: 'CANCELLED', label: '已取消', statuses: ['CANCELLED', 'REJECTED'] },
+  { value: 'EXPIRED', label: '已过期', statuses: ['RELEASED'] },
 ];
+
+function toDate(text) {
+  return new Date(String(text).replace(' ', 'T'));
+}
+
+function decorateItem(booking) {
+  const decorated = decorateBooking(booking);
+  const startMs = toDate(booking.startAt).getTime();
+  const now = Date.now();
+  const seatText = booking.seatCode
+    ? booking.seatCode + (booking.seatArea ? ' · ' + booking.seatArea : '')
+    : '整场预约';
+  return Object.assign(decorated, {
+    image: venueImage(booking.resourceId, booking.resourceType),
+    dateText: String(booking.startAt).slice(0, 10),
+    timeText: String(booking.startAt).slice(11, 16) + ' - ' + String(booking.endAt).slice(11, 16),
+    seatText: seatText,
+    canCheckin: booking.status === 'PENDING',
+    canCancel: booking.status === 'PENDING',
+    canReschedule:
+      booking.status === 'PENDING' &&
+      Number(booking.rescheduleCount || 0) < 1 &&
+      startMs - now > 60 * 60 * 1000,
+    canAppeal: booking.status === 'RELEASED',
+  });
+}
 
 Page({
   data: {
     tabs: TABS,
-    status: '',
+    status: 'ALL',
     loading: true,
+    errorText: '',
     items: [],
   },
 
@@ -24,7 +51,6 @@ Page({
   },
 
   onPullDownRefresh() {
-    const that = this;
     this.loadBookings().finally(function () {
       wx.stopPullDownRefresh();
     });
@@ -33,27 +59,36 @@ Page({
   setStatus(event) {
     const status = event.currentTarget.dataset.status;
     if (status === this.data.status) return;
-    this.setData({ status: status });
+    this.setData({ status: status, items: [] });
     this.loadBookings();
   },
 
   loadBookings() {
     const that = this;
-    this.setData({ loading: true });
-    const query = this.data.status ? { status: this.data.status } : {};
-    return get('/bookings/mine', query)
-      .then(function (data) {
-        that.setData({
-          items: (data.items || []).map(function (booking) {
-            return Object.assign(decorateBooking(booking), {
-              image: venueImage(booking.resourceId, booking.resourceType),
-              canCheckin: booking.status === 'PENDING',
-              canCancel: booking.status === 'PENDING',
-            });
-          }),
+    const tab = TABS.find(function (item) {
+      return item.value === that.data.status;
+    }) || TABS[0];
+    this.setData({ loading: true, errorText: '' });
+    const requests = tab.statuses.length
+      ? tab.statuses.map(function (status) {
+          return get('/bookings/mine', { status: status });
+        })
+      : [get('/bookings/mine')];
+    return Promise.all(requests)
+      .then(function (results) {
+        const merged = [];
+        results.forEach(function (data) {
+          (data.items || []).forEach(function (booking) {
+            merged.push(booking);
+          });
         });
+        merged.sort(function (a, b) {
+          return String(b.startAt).localeCompare(String(a.startAt));
+        });
+        that.setData({ items: merged.map(decorateItem) });
       })
       .catch(function (error) {
+        that.setData({ errorText: (error && error.message) || '预约加载失败' });
         showError(error);
       })
       .finally(function () {
@@ -67,8 +102,18 @@ Page({
     wx.navigateTo({ url: '/pages/detail/detail?id=' + event.currentTarget.dataset.id });
   },
 
-  goCheckin(event) {
-    wx.navigateTo({ url: '/pages/detail/detail?id=' + event.currentTarget.dataset.id });
+  goCheckin() {
+    wx.navigateTo({ url: '/pages/checkin/checkin' });
+  },
+
+  goReschedule(event) {
+    wx.navigateTo({
+      url: '/pages/booking/booking?mode=reschedule&bookingId=' + event.currentTarget.dataset.id,
+    });
+  },
+
+  goAppeal() {
+    wx.navigateTo({ url: '/pages/credit/credit?section=appeals' });
   },
 
   cancelBooking(event) {
@@ -76,7 +121,7 @@ Page({
     const that = this;
     wx.showModal({
       title: '取消预约',
-      content: '确定取消这次预约吗？',
+      content: '确定取消这次预约吗？名额将立即释放。',
       success: function (result) {
         if (!result.confirm) return;
         post('/bookings/' + id + '/cancel', { reason: '用户主动取消' })

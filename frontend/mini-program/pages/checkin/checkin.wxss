@@ -29,6 +29,103 @@
   color: var(--c-brown-deep);
 }
 
+/* 签到结果 */
+.result-card {
+  display: flex;
+  gap: 18rpx;
+  border-radius: 32rpx;
+  padding: 26rpx;
+  margin-bottom: 24rpx;
+  border: 1rpx solid transparent;
+}
+
+.result-success {
+  background: var(--c-green-light);
+  border-color: #D8E3D5;
+}
+
+.result-error {
+  background: #FBF1EF;
+  border-color: #E7C4BE;
+}
+
+.result-icon {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36rpx;
+  font-weight: 800;
+  color: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.result-success .result-icon {
+  background: var(--c-green);
+}
+
+.result-error .result-icon {
+  background: #B4736C;
+}
+
+.result-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.result-title {
+  font-size: 32rpx;
+  font-weight: 800;
+  color: var(--c-text);
+}
+
+.result-success .result-title {
+  color: #55705A;
+}
+
+.result-error .result-title {
+  color: #A94A41;
+}
+
+.result-message {
+  margin-top: 6rpx;
+  font-size: 24rpx;
+  color: var(--c-sub);
+  line-height: 1.6;
+}
+
+.result-booking {
+  margin-top: 14rpx;
+  padding: 16rpx 18rpx;
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 16rpx;
+}
+
+.result-booking-name {
+  font-size: 27rpx;
+  font-weight: 700;
+  color: var(--c-text);
+  margin-bottom: 4rpx;
+}
+
+.result-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12rpx;
+  margin-top: 16rpx;
+}
+
+.result-actions button {
+  margin: 0;
+  width: auto;
+}
+
+.pending-head {
+  margin-bottom: 14rpx;
+}
+
 .pending-row {
   display: flex;
   flex-direction: column;
