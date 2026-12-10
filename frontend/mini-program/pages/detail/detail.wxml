@@ -1,13 +1,35 @@
-<view class="page">
+<view class="page detail-page">
   <view wx:if="{{loading && !booking.id}}" class="empty">加载中...</view>
 
   <block wx:if="{{booking.id}}">
+    <view wx:if="{{justCreated}}" class="success-banner">
+      <view class="success-icon">✓</view>
+      <view class="success-copy">
+        <view class="success-title">预约成功</view>
+        <view class="success-sub">请按预约时间到场，开始后 15 分钟内完成签到</view>
+      </view>
+    </view>
+
     <view class="status-card status-{{booking.status}}">
-      <view class="status-name">{{booking.statusLabel}}</view>
+      <view class="status-top">
+        <view class="status-name">{{booking.statusLabel}}</view>
+        <view class="status-badge">预约凭证</view>
+      </view>
       <view class="status-tip">{{statusTip}}</view>
+      <view class="status-meta">
+        <view class="status-meta-item">
+          <view class="status-meta-label">预约号</view>
+          <view class="status-meta-value">#{{booking.id}}</view>
+        </view>
+        <view class="status-meta-item">
+          <view class="status-meta-label">使用时间</view>
+          <view class="status-meta-value">{{booking.startText}}</view>
+        </view>
+      </view>
     </view>
 
     <view class="card">
+      <view class="card-head">场地与时间</view>
       <view class="row">
         <view class="row-label">场地</view>
         <view class="row-value">{{booking.resourceName}}</view>
@@ -24,10 +46,10 @@
         <view class="row-label">座位</view>
         <view class="row-value">{{booking.seatCode ? booking.seatCode + ' · ' + (booking.seatArea || '') : '整场预约'}}</view>
       </view>
-      <view class="row">
-        <view class="row-label">预约号</view>
-        <view class="row-value">#{{booking.id}}</view>
-      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-head">预约记录</view>
       <view wx:if="{{booking.rescheduleCount > 0}}" class="row">
         <view class="row-label">改签</view>
         <view class="row-value">已改签 {{booking.rescheduleCount}} 次（每笔最多 1 次）</view>
@@ -58,8 +80,10 @@
     </view>
 
     <view wx:if="{{qr}}" class="card qr-card">
-      <view class="section-title" style="text-align: center;">签到二维码</view>
-      <image class="qr-image" src="{{qr}}" mode="widthFix" />
+      <view class="section-title qr-title">签到二维码</view>
+      <view class="qr-frame">
+        <image class="qr-image" src="{{qr}}" mode="widthFix" />
+      </view>
       <view class="muted qr-tip">
         到场地后向管理员出示二维码签到，也可以在下方点「自助签到」。开始后 15 分钟内有效。
       </view>

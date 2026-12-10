@@ -46,11 +46,15 @@ Page({
     canCancel: false,
     canReschedule: false,
     submitting: false,
+    justCreated: false,
   },
 
   onLoad(options) {
     if (!ensureLogin()) return;
-    this.setData({ id: options.id });
+    this.setData({
+      id: options.id,
+      justCreated: options.created === '1',
+    });
     this.loadDetail();
   },
 
