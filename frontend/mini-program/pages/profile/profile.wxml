@@ -28,15 +28,52 @@
       </view>
       <view class="menu-main">
         <view class="menu-title">我的信用</view>
-        <view class="menu-sub">信用分、违约记录与申诉</view>
+        <view class="menu-sub">信用分、等级、违约记录与申诉</view>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-row" bindtap="goRecords">
+      <view class="menu-icon menu-icon-char">违</view>
+      <view class="menu-main">
+        <view class="menu-title">违规记录</view>
+        <view class="menu-sub">超时未签到与信用变动明细</view>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-row" bindtap="goAppeals">
+      <view class="menu-icon menu-icon-char">诉</view>
+      <view class="menu-main">
+        <view class="menu-title">申诉记录</view>
+        <view class="menu-sub">查看申诉进度与处理结果</view>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-row" bindtap="goCheckin">
+      <view class="menu-icon">
+        <image class="menu-img" src="/assets/icons/quick-scan.png" mode="aspectFit" />
+      </view>
+      <view class="menu-main">
+        <view class="menu-title">扫码签到</view>
+        <view class="menu-sub">扫描场地二维码或输入签到码</view>
+      </view>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-row" bindtap="openNotices">
+      <view class="menu-icon menu-icon-char">通</view>
+      <view class="menu-main">
+        <view class="menu-title">消息通知</view>
+        <view class="menu-sub">待签到提醒、预约动态与申诉结果</view>
       </view>
       <text class="menu-arrow">›</text>
     </view>
   </view>
 
-  <view class="card">
-    <view class="section-title">服务地址</view>
-    <input class="input" value="{{apiBase}}" bindinput="onApiInput" placeholder="http://localhost:3000/api" />
+  <view id="settings-card" class="card">
+    <view class="between">
+      <view class="section-title" style="margin-bottom: 0;">系统设置</view>
+      <view class="muted">服务地址</view>
+    </view>
+    <input class="input setting-input" value="{{apiBase}}" bindinput="onApiInput" placeholder="http://localhost:3000/api" />
     <view class="muted service-tip">
       真机预览时改成电脑局域网 IP，例如 http://192.168.1.10:3000/api，并保证手机和电脑同一网络。
     </view>
@@ -63,5 +100,33 @@
 
   <view class="footer">
     《专业基础实践》课程项目 · 版本 0.1.0
+  </view>
+
+  <view wx:if="{{noticeVisible}}" class="notice-mask" catchtouchmove="noop" bindtap="closeNotices">
+    <view class="notice-panel" catchtap="noop">
+      <view class="notice-head">
+        <view class="notice-title">消息通知</view>
+        <view class="notice-close" bindtap="closeNotices">关闭</view>
+      </view>
+      <scroll-view scroll-y class="notice-list">
+        <view wx:if="{{noticesLoading}}" class="empty">加载中...</view>
+        <view wx:elif="{{notices.length === 0}}" class="empty">暂无新消息</view>
+        <view
+          wx:for="{{notices}}"
+          wx:key="id"
+          class="notice-item"
+          bindtap="goNoticeBooking"
+          data-booking-id="{{item.bookingId}}"
+        >
+          <view class="notice-dot notice-{{item.type}}"></view>
+          <view class="notice-main">
+            <view class="notice-line">{{item.title}}</view>
+            <view class="notice-text">{{item.text}}</view>
+            <view class="notice-time">{{item.timeText}}</view>
+          </view>
+          <text wx:if="{{item.bookingId}}" class="menu-arrow">›</text>
+        </view>
+      </scroll-view>
+    </view>
   </view>
 </view>

@@ -8,6 +8,12 @@ const ROLE_LABELS = {
   COLLEGE_ADMIN: '学院管理员',
 };
 
+const APPEAL_STATUS_LABELS = {
+  PENDING: '处理中',
+  APPROVED: '已通过',
+  REJECTED: '已驳回',
+};
+
 Page({
   data: {
     user: {},
@@ -16,6 +22,9 @@ Page({
     score: null,
     apiBase: '',
     defaultApiBase: DEFAULT_API_BASE,
+    noticeVisible: false,
+    noticesLoading: false,
+    notices: [],
   },
 
   onShow() {
@@ -81,6 +90,121 @@ Page({
   goCredit() {
     wx.navigateTo({ url: '/pages/credit/credit' });
   },
+
+  goRecords() {
+    wx.navigateTo({ url: '/pages/credit/credit?section=records' });
+  },
+
+  goAppeals() {
+    wx.navigateTo({ url: '/pages/credit/credit?section=appeals' });
+  },
+
+  goCheckin() {
+    wx.navigateTo({ url: '/pages/checkin/checkin' });
+  },
+
+  goSettings() {
+    const query = wx.createSelectorQuery();
+    query.select('#settings-card').boundingClientRect();
+    query.selectViewport().scrollOffset();
+    query.exec(function (res) {
+      if (res[0] && res[1]) {
+        wx.pageScrollTo({
+          scrollTop: res[0].top + res[1].scrollTop - 20,
+          duration: 300,
+        });
+      }
+    });
+  },
+
+  // 消息通知由真实的预约与申诉数据生成，不引入假数据。
+  openNotices() {
+    this.setData({ noticeVisible: true, noticesLoading: true });
+    this.loadNotices();
+  },
+
+  closeNotices() {
+    this.setData({ noticeVisible: false });
+  },
+
+  loadNotices() {
+    const that = this;
+    Promise.all([
+      get('/bookings/mine'),
+      get('/credit/appeals'),
+    ])
+      .then(function (results) {
+        const notices = [];
+        (results[0].items || []).forEach(function (booking) {
+          const startText = String(booking.startAt || '').slice(5, 16);
+          const name = booking.resourceName || '场地';
+          if (booking.status === 'PENDING') {
+            notices.push({
+              id: 'b' + booking.id,
+              type: 'todo',
+              title: '待签到提醒',
+              text: name + ' ' + startText + ' 开始，请在开始后 15 分钟内完成签到。',
+              timeText: startText,
+              time: String(booking.startAt || ''),
+              bookingId: booking.id,
+            });
+          } else if (booking.status === 'PENDING_APPROVAL') {
+            notices.push({
+              id: 'b' + booking.id,
+              type: 'pending',
+              title: '预约待审批',
+              text: name + ' ' + startText + ' 的预约正在等待管理员审批。',
+              timeText: startText,
+              time: String(booking.startAt || ''),
+              bookingId: booking.id,
+            });
+          } else if (booking.status === 'RELEASED') {
+            notices.push({
+              id: 'b' + booking.id,
+              type: 'danger',
+              title: '预约已超时释放',
+              text: name + ' ' + startText + ' 超时未签到，已自动释放并记违约，可在信用页申诉。',
+              timeText: startText,
+              time: String(booking.startAt || ''),
+              bookingId: booking.id,
+            });
+          }
+        });
+        (results[1].items || []).forEach(function (appeal) {
+          const label = APPEAL_STATUS_LABELS[appeal.status] || appeal.status;
+          notices.push({
+            id: 'a' + appeal.id,
+            type: appeal.status === 'REJECTED' ? 'danger' : (appeal.status === 'APPROVED' ? 'success' : 'pending'),
+            title: '申诉' + label,
+            text: (appeal.resource_name || '预约') + '：' + label +
+              (appeal.result ? '，处理意见：' + appeal.result : ''),
+            timeText: String(appeal.created_at || '').slice(5, 16),
+            time: String(appeal.handled_at || appeal.created_at || ''),
+            bookingId: null,
+          });
+        });
+        notices.sort(function (a, b) {
+          return String(b.time).localeCompare(String(a.time));
+        });
+        that.setData({ notices: notices.slice(0, 20) });
+      })
+      .catch(function (error) {
+        showError(error);
+        that.setData({ notices: [] });
+      })
+      .finally(function () {
+        that.setData({ noticesLoading: false });
+      });
+  },
+
+  goNoticeBooking(event) {
+    const bookingId = event.currentTarget.dataset.bookingId;
+    if (!bookingId) return;
+    this.setData({ noticeVisible: false });
+    wx.navigateTo({ url: '/pages/detail/detail?id=' + bookingId });
+  },
+
+  noop() {},
 
   about() {
     wx.showModal({

@@ -1,65 +1,242 @@
+<!-- 通用座位格：研讨室 / 自习区 / 活动室座位 -->
+<template name="seatCell">
+  <view
+    class="seat-cell {{selectedId === seat.id ? 'seat-selected' : seat.status === 'AVAILABLE' ? 'seat-free' : seat.status === 'OCCUPIED' ? 'seat-occupied' : 'seat-disabled'}}"
+    bindtap="toggleSeat"
+    data-id="{{seat.id}}"
+    data-status="{{seat.status}}"
+    data-code="{{seat.code}}"
+  >
+    <text class="seat-code">{{seat.code}}</text>
+  </view>
+</template>
+
+<!-- 琴房 / 活动室整间卡片 -->
+<template name="roomCard">
+  <view
+    class="room-card {{selectedId === room.id ? 'room-selected' : room.status === 'AVAILABLE' ? 'room-free' : room.status === 'OCCUPIED' ? 'room-occupied' : 'room-disabled'}}"
+    bindtap="toggleSeat"
+    data-id="{{room.id}}"
+    data-status="{{room.status}}"
+    data-code="{{room.code}}"
+  >
+    <view class="room-visual {{room.kind === 'piano' ? 'room-piano' : 'room-activity'}}">
+      <view wx:if="{{room.kind === 'piano'}}" class="piano-keys"></view>
+      <view wx:else class="activity-floor"></view>
+    </view>
+    <view class="room-code">{{room.code}}</view>
+    <view class="room-area">{{room.area}}</view>
+    <view class="room-status">{{room.statusText}}</view>
+  </view>
+</template>
+
+<!-- 球场卡片 -->
+<template name="courtCard">
+  <view
+    class="court-card {{selectedId === court.id ? 'court-selected' : court.status === 'AVAILABLE' ? 'court-free' : court.status === 'OCCUPIED' ? 'court-occupied' : 'court-disabled'}}"
+    bindtap="toggleSeat"
+    data-id="{{court.id}}"
+    data-status="{{court.status}}"
+    data-code="{{court.code}}"
+  >
+    <view class="court-graphic">
+      <view class="court-line-middle"></view>
+      <view class="court-net"></view>
+    </view>
+    <view class="court-code">{{court.code}}</view>
+    <view class="court-status">{{court.statusText}}</view>
+  </view>
+</template>
+
 <view class="page seat-page">
   <view class="card seat-head">
     <view class="between">
-      <view class="title">{{resourceName || '选择座位'}}</view>
-      <view class="tag tag-blue">{{availableCount}} / {{seatCount}} 可选</view>
+      <view class="title seat-title">{{resourceName || '选择座位'}}</view>
+      <view wx:if="{{typeName}}" class="tag tag-blue">{{typeName}}</view>
     </view>
-    <view class="muted" style="margin-top: 10rpx;">{{date}} · {{timeText}}</view>
-    <view class="refresh-link" bindtap="loadSeats">刷新座位状态</view>
+    <view class="seat-sub">{{date}} · {{timeText || '加载中...'}}</view>
+    <view class="seat-head-foot">
+      <view class="seat-count">可选 <text class="seat-count-num">{{availableCount}}</text> / {{seatCount}}</view>
+      <view class="refresh-link" bindtap="refreshAll">刷新状态</view>
+    </view>
   </view>
 
-  <view wx:if="{{areas.length > 0}}" class="area-row">
-    <view wx:for="{{areas}}" wx:key="*this" class="area-chip">{{item}}</view>
-  </view>
-
-  <view class="card">
-    <view class="legend">
-      <view class="legend-item"><view class="legend-dot dot-free"></view><text>可选</text></view>
-      <view class="legend-item"><view class="legend-dot dot-occupied"></view><text>已预约</text></view>
-      <view class="legend-item"><view class="legend-dot dot-selected"></view><text>已选</text></view>
-      <view class="legend-item"><view class="legend-dot dot-disabled"></view><text>不可用</text></view>
+  <view class="card time-card">
+    <view class="date-tabs">
+      <view
+        wx:for="{{dateTabs}}"
+        wx:key="value"
+        class="date-tab {{date === item.value ? 'date-tab-active' : ''}}"
+        bindtap="setDate"
+        data-date="{{item.value}}"
+      >
+        <view class="date-label">{{item.label}}</view>
+        <view class="date-value">{{item.short}}</view>
+      </view>
     </view>
-
-    <view wx:if="{{loading}}" class="empty">座位加载中...</view>
-    <view wx:elif="{{rows.length === 0}}" class="empty">该场地暂未配置座位，请返回直接提交预约</view>
-
-    <block wx:else>
-      <view class="stage">场地前方</view>
-      <view wx:for="{{rows}}" wx:key="index" class="seat-row">
-        <view class="row-label">第{{item.index}}排</view>
+    <view class="time-line">
+      <view class="section-title time-title">开始时间</view>
+      <view class="muted">时长 {{durationLabel}}</view>
+    </view>
+    <scroll-view
+      wx:if="{{startOptions.length > 0}}"
+      scroll-x
+      class="start-scroll"
+      scroll-into-view="{{startScrollInto}}"
+      scroll-with-animation
+      enhanced
+      show-scrollbar="{{false}}"
+    >
+      <view class="start-strip">
         <view
-          class="seat-grid"
-          style="grid-template-columns: repeat({{layout.cols}}, minmax(0, 92rpx));"
-        >
-          <view
-            wx:for="{{item.seats}}"
-            wx:for-item="seat"
-            wx:key="id"
-            class="seat {{selectedId === seat.id ? 'seat-selected' : seat.status === 'AVAILABLE' ? 'seat-free' : seat.status === 'OCCUPIED' ? 'seat-occupied' : 'seat-disabled'}}"
-            bindtap="toggleSeat"
-            data-id="{{seat.id}}"
-            data-status="{{seat.status}}"
-          >
-            <view class="seat-code">{{seat.code}}</view>
+          wx:for="{{startOptions}}"
+          wx:key="value"
+          id="start-{{index}}"
+          class="start-chip {{startIndex === index ? 'start-chip-active' : ''}}"
+          bindtap="setStart"
+          data-index="{{index}}"
+        >{{item.label}}</view>
+      </view>
+    </scroll-view>
+    <view wx:else class="empty start-empty">当天已无空闲开始时段，可切换日期</view>
+    <view class="muted time-tip">切换日期或开始时间后，座位状态会按最新数据刷新。</view>
+  </view>
+
+  <view class="card plan-card">
+    <view class="legend">
+      <view class="legend-item"><view class="legend-dot dot-free"></view><text>可预约</text></view>
+      <view class="legend-item"><view class="legend-dot dot-occupied"></view><text>已被预约</text></view>
+      <view class="legend-item"><view class="legend-dot dot-disabled"></view><text>停用维护</text></view>
+      <view class="legend-item"><view class="legend-dot dot-selected"></view><text>已选</text></view>
+    </view>
+
+    <view wx:if="{{loading && seats.length === 0}}" class="empty">座位加载中...</view>
+    <view wx:elif="{{loadError}}" class="empty load-error">
+      <view>{{loadError}}</view>
+      <button class="btn-ghost btn-small retry-btn" bindtap="retryLoad">重新加载</button>
+    </view>
+    <view wx:elif="{{seats.length === 0}}" class="empty">
+      {{returnMode ? '该场地暂未配置座位，可返回直接提交预约' : '该场地暂未配置座位'}}
+    </view>
+
+    <!-- 研讨室：座位围绕讨论桌 -->
+    <block wx:elif="{{layoutType === 'SEMINAR'}}">
+      <view class="seminar-plan">
+        <view class="plan-stage">前方 / 投影</view>
+        <view wx:for="{{view.seminarTop}}" wx:key="index" wx:for-item="row" class="seminar-row">
+          <block wx:for="{{row.seats}}" wx:for-item="seat" wx:key="id">
+            <template is="seatCell" data="{{seat: seat, selectedId: selectedId}}" />
+          </block>
+        </view>
+        <view class="seminar-table">
+          <view class="seminar-table-shape">讨论桌</view>
+          <view wx:if="{{areas.length > 0}}" class="seminar-areas">
+            <text wx:for="{{areas}}" wx:key="*this" class="area-tag">{{item}}</text>
+          </view>
+        </view>
+        <view wx:for="{{view.seminarBottom}}" wx:key="index" wx:for-item="row" class="seminar-row">
+          <block wx:for="{{row.seats}}" wx:for-item="seat" wx:key="id">
+            <template is="seatCell" data="{{seat: seat, selectedId: selectedId}}" />
+          </block>
+        </view>
+        <view class="plan-stage plan-stage-back">入口方向</view>
+      </view>
+    </block>
+
+    <!-- 自习区：按区域分行学习桌 -->
+    <block wx:elif="{{layoutType === 'STUDY'}}">
+      <view class="study-plan">
+        <view wx:for="{{view.studySections}}" wx:key="area" wx:for-item="section" class="area-block">
+          <view class="area-title"><view class="area-dot"></view>{{section.area}}</view>
+          <view class="study-window">学习桌位 · 座位独立编号</view>
+          <view wx:for="{{section.rows}}" wx:key="index" wx:for-item="row" class="desk-row">
+            <view class="desk-label">第 {{row.index}} 排</view>
+            <view class="desk-strip">
+              <view class="desk-board"></view>
+              <view class="desk-seats">
+                <block wx:for="{{row.seats}}" wx:for-item="seat" wx:key="id">
+                  <template is="seatCell" data="{{seat: seat, selectedId: selectedId}}" />
+                </block>
+              </view>
+            </view>
           </view>
         </view>
       </view>
-      <view class="stage stage-back">入口方向</view>
+    </block>
+
+    <!-- 琴房：独立房间卡片 -->
+    <block wx:elif="{{layoutType === 'PIANO'}}">
+      <view class="plan-stage">琴房走廊 · 独立房间</view>
+      <view class="room-grid">
+        <block wx:for="{{view.rooms}}" wx:key="id">
+          <template is="roomCard" data="{{room: item, selectedId: selectedId}}" />
+        </block>
+      </view>
+      <view class="plan-stage plan-stage-back">入口方向</view>
+    </block>
+
+    <!-- 活动室：整间 / 座位两种形态 -->
+    <block wx:elif="{{layoutType === 'ACTIVITY'}}">
+      <view wx:if="{{view.activityRooms.length > 0}}" class="room-grid activity-room-grid">
+        <block wx:for="{{view.activityRooms}}" wx:key="id">
+          <template is="roomCard" data="{{room: item, selectedId: selectedId}}" />
+        </block>
+      </view>
+      <view wx:for="{{view.activitySections}}" wx:key="area" wx:for-item="section" class="area-block">
+        <view class="area-title"><view class="area-dot"></view>{{section.area}}</view>
+        <view wx:for="{{section.rows}}" wx:key="index" wx:for-item="row" class="activity-row">
+          <view class="activity-row-label">第 {{row.index}} 排</view>
+          <block wx:for="{{row.seats}}" wx:for-item="seat" wx:key="id">
+            <template is="seatCell" data="{{seat: seat, selectedId: selectedId}}" />
+          </block>
+        </view>
+      </view>
+      <view class="plan-stage plan-stage-back">入口方向</view>
+    </block>
+
+    <!-- 运动场：球场平面 -->
+    <block wx:elif="{{layoutType === 'SPORTS'}}">
+      <view class="sports-plan">
+        <view class="court-legend">体育馆 · 按场地选择</view>
+        <view wx:for="{{view.courtRows}}" wx:key="index" wx:for-item="row" class="court-row">
+          <block wx:for="{{row.seats}}" wx:for-item="court" wx:key="id">
+            <template is="courtCard" data="{{court: court, selectedId: selectedId}}" />
+          </block>
+        </view>
+        <view class="plan-stage plan-stage-back">入口方向</view>
+      </view>
+    </block>
+
+    <!-- 兜底：普通排座 -->
+    <block wx:else>
+      <view wx:for="{{view.genericRows}}" wx:key="index" wx:for-item="row" class="generic-row">
+        <view class="generic-row-label">第 {{row.index}} 排</view>
+        <block wx:for="{{row.seats}}" wx:for-item="seat" wx:key="id">
+          <template is="seatCell" data="{{seat: seat, selectedId: selectedId}}" />
+        </block>
+      </view>
     </block>
   </view>
 
-  <view class="card selected-card">
-    <view class="muted">已选座位</view>
-    <view wx:if="{{selectedSeat}}" class="selected-info">
-      <view class="selected-code">{{selectedSeat.code}}</view>
-      <view class="muted">{{selectedSeat.area}} · 第 {{selectedSeat.row}} 排第 {{selectedSeat.col}} 列</view>
+  <view class="bottom-bar">
+    <view class="picked">
+      <block wx:if="{{selectedSeat}}">
+        <view class="picked-code">{{selectedSeat.code}}</view>
+        <view class="picked-info">
+          <view class="picked-line">已选 · {{selectedSeat.area || '座位'}}</view>
+          <view class="muted">{{dateShort}} {{timeText}}</view>
+        </view>
+      </block>
+      <view wx:else class="picked-empty">
+        <view class="picked-line">还没有选择座位</view>
+        <view class="muted">点击绿色可预约资源，当前 {{availableCount}} 个可约</view>
+      </view>
     </view>
-    <view wx:else class="selected-empty">还没有选择座位，请点击绿色座位</view>
+    <button
+      class="btn-primary bottom-btn"
+      bindtap="confirm"
+      disabled="{{!selectedSeat || submitting}}"
+      loading="{{submitting}}"
+    >{{returnMode ? '确认选择' : '确认预约'}}</button>
   </view>
-
-  <button
-    class="btn-primary confirm-seat-btn"
-    bindtap="confirmSeat"
-    disabled="{{!selectedSeat}}"
-  >确认选择</button>
 </view>

@@ -1,8 +1,28 @@
 <view class="page">
   <view class="scan-card">
     <view class="scan-title">扫码签到</view>
-    <view class="scan-tip">扫描场地二维码，或输入管理员提供的签到码</view>
+    <view class="scan-tip">扫描场地二维码，或输入管理员提供的签到码；签到结果会实时显示。</view>
     <button class="btn-primary scan-btn" bindtap="scan">打开相机扫码</button>
+  </view>
+
+  <view wx:if="{{result}}" class="result-card {{result.type === 'success' ? 'result-success' : 'result-error'}}">
+    <view class="result-icon">{{result.type === 'success' ? '✓' : '!'}}</view>
+    <view class="result-main">
+      <view class="result-title">{{result.title}}</view>
+      <view class="result-message">{{result.message}}</view>
+      <view wx:if="{{result.booking}}" class="result-booking">
+        <view class="result-booking-name">{{result.booking.name}}</view>
+        <view class="muted">{{result.booking.timeText}}</view>
+        <view class="muted">座位：{{result.booking.seatText}}</view>
+      </view>
+      <view class="result-actions">
+        <button wx:if="{{result.booking}}" class="btn-ghost btn-small" bindtap="goDetail">查看预约详情</button>
+        <button
+          class="{{result.type === 'success' ? 'btn-primary' : 'btn-ghost'}} btn-small"
+          bindtap="resetResult"
+        >{{result.type === 'success' ? '继续签到' : '重新扫码'}}</button>
+      </view>
+    </view>
   </view>
 
   <view class="card">
@@ -18,6 +38,7 @@
       style="margin-top: 20rpx;"
       bindtap="manualSubmit"
       loading="{{submitting}}"
+      disabled="{{submitting}}"
     >提交签到码</button>
     <view class="muted" style="margin-top: 14rpx;">
       演示环境可以直接使用种子数据里的签到码。
@@ -25,13 +46,17 @@
   </view>
 
   <view class="card">
-    <view class="section-title">我的待签到预约</view>
+    <view class="between pending-head">
+      <view class="section-title" style="margin-bottom: 0;">我的待签到预约</view>
+      <view class="muted">{{pending.length}} 个待签到</view>
+    </view>
     <view wx:if="{{loading}}" class="empty">加载中...</view>
     <view wx:elif="{{pending.length === 0}}" class="empty">暂无待签到预约</view>
     <view wx:for="{{pending}}" wx:key="id" class="pending-row">
       <view class="pending-info">
         <view class="pending-name">{{item.resourceName}}</view>
         <view class="muted">{{item.timeText}} · {{item.building}} {{item.room}}</view>
+        <view class="muted">座位：{{item.seatText}}</view>
       </view>
       <view class="pending-actions">
         <button

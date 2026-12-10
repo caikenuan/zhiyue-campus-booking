@@ -28,14 +28,19 @@
   </view>
 
   <view class="card head-card">
-    <view class="between">
-      <view class="title">{{resource.name || '场地'}}</view>
-      <view wx:if="{{mode === 'reschedule'}}" class="tag tag-orange">改签</view>
+    <view class="head-main">
+      <view class="head-thumb">
+        <image class="head-thumb-img" src="{{image}}" mode="aspectFill" binderror="onImageError" />
+      </view>
+      <view class="head-copy">
+        <view class="between">
+          <view class="title head-name">{{resource.name || '场地'}}</view>
+          <view wx:if="{{mode === 'reschedule'}}" class="tag tag-orange">改签</view>
+        </view>
+        <view class="muted head-meta">{{resource.building}} {{resource.room}} · {{resource.typeLabel || ''}}</view>
+        <view class="notice-link" bindtap="openNotice">查看预约须知 ›</view>
+      </view>
     </view>
-    <view class="muted" style="margin-top: 10rpx;">
-      {{resource.building}} {{resource.room}} · {{resource.typeLabel || ''}}
-    </view>
-    <view class="notice-link" bindtap="openNotice">查看预约须知 ›</view>
   </view>
 
   <view wx:if="{{mode === 'reschedule'}}" class="card reschedule-tip">

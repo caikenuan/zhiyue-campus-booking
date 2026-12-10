@@ -2,6 +2,10 @@
   padding-top: 28rpx;
 }
 
+.cover-card {
+  padding: 16rpx;
+}
+
 .success-banner {
   display: flex;
   align-items: center;

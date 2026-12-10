@@ -28,6 +28,12 @@
       </view>
     </view>
 
+    <view class="card cover-card">
+      <view class="image-frame">
+        <image src="{{booking.image}}" mode="aspectFill" />
+      </view>
+    </view>
+
     <view class="card">
       <view class="card-head">场地与时间</view>
       <view class="row">
@@ -96,6 +102,7 @@
         bindtap="checkin"
         loading="{{submitting}}"
       >自助签到</button>
+      <button wx:if="{{canCheckin}}" class="btn-ghost" bindtap="goScanCheckin">扫码签到（扫描场地二维码）</button>
       <button wx:if="{{canRenew}}" class="btn-ghost" bindtap="renew">续约相邻时段</button>
       <button wx:if="{{canReschedule}}" class="btn-ghost" bindtap="goReschedule">改签时间（限 1 次）</button>
       <button wx:if="{{canCancel}}" class="btn-danger" bindtap="cancel">取消预约</button>
