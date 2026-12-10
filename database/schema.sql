@@ -62,6 +62,8 @@ CREATE TABLE seats (
   row_index INT NOT NULL,
   col_index INT NOT NULL,
   status ENUM('AVAILABLE', 'DISABLED') NOT NULL DEFAULT 'AVAILABLE',
+  -- 资源形态：CHAIR 座椅 / DESK 学习桌位 / ROOM 独立房间 / COURT 独立球场
+  shape ENUM('CHAIR', 'DESK', 'ROOM', 'COURT') NOT NULL DEFAULT 'CHAIR',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uk_seats_resource_code (resource_id, seat_code),

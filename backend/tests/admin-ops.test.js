@@ -125,9 +125,11 @@ async function insertTestUser(studentNo, name) {
 async function dashboardStatsFromDb(resourceIds = null) {
   const scope = resourceIds ? 'AND b.resource_id IN (?)' : '';
   const params = resourceIds ? [resourceIds] : [];
-  const [[today], [pending], [released], [resources], [suspended]] = await Promise.all([
+  const [[today], [pending], [approval], [checkedIn], [released], [resources], [suspended]] = await Promise.all([
     pool.query(`SELECT COUNT(*) AS count FROM bookings b WHERE DATE(b.start_at) = CURDATE() ${scope}`, params),
     pool.query(`SELECT COUNT(*) AS count FROM bookings b WHERE b.status = 'PENDING' AND DATE(b.start_at) = CURDATE() ${scope}`, params),
+    pool.query(`SELECT COUNT(*) AS count FROM bookings b WHERE b.status = 'PENDING_APPROVAL' ${scope}`, params),
+    pool.query(`SELECT COUNT(*) AS count FROM bookings b WHERE b.status = 'CHECKED_IN' AND DATE(b.start_at) = CURDATE() ${scope}`, params),
     pool.query(`SELECT COUNT(*) AS count FROM bookings b WHERE b.status = 'RELEASED' AND DATE(b.updated_at) = CURDATE() ${scope}`, params),
     pool.query(
       resourceIds
@@ -140,6 +142,8 @@ async function dashboardStatsFromDb(resourceIds = null) {
   return {
     todayBookings: Number(today[0].count),
     pendingCheckin: Number(pending[0].count),
+    pendingApproval: Number(approval[0].count),
+    checkedInToday: Number(checkedIn[0].count),
     releasedToday: Number(released[0].count),
     activeResources: Number(resources[0].count),
     suspendedUsers: Number(suspended[0].count),
@@ -196,6 +200,40 @@ test('A-02 场地管理员仪表盘只统计 1—3 号场地', async () => {
   assert.equal(status, 200);
   assert.deepEqual(data.stats, expected);
   assert.equal(data.stats.activeResources, 3);
+});
+
+test('A-02b 座位布局可读取并按原样保存', async () => {
+  const layout = await api('/admin/resources/1/layout', { token: adminToken });
+  assert.equal(layout.status, 200);
+  assert.ok(layout.data.seats.length > 0);
+  assert.ok(['CHAIR', 'DESK', 'ROOM', 'COURT'].includes(layout.data.seats[0].shape));
+
+  const seats = layout.data.seats.map((seat) => ({
+    id: seat.id,
+    code: seat.code,
+    area: seat.area,
+    row: seat.row,
+    col: seat.col,
+    shape: seat.shape,
+    status: seat.status,
+  }));
+  const saved = await api('/admin/resources/1/layout', {
+    method: 'PUT',
+    token: adminToken,
+    body: { seats },
+  });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.data.seats.length, seats.length);
+  assert.equal(saved.data.seats[0].area, seats[0].area);
+});
+
+test('A-02c 运营图表返回真实数据结构', async () => {
+  const { status, data } = await api('/admin/stats/charts', { token: adminToken });
+  assert.equal(status, 200);
+  assert.equal(data.daily.length, 7);
+  assert.ok(Array.isArray(data.hourly));
+  assert.ok(Array.isArray(data.typeDistribution));
+  assert.ok(Array.isArray(data.topResources));
 });
 
 test('A-03 利用率统计按自然日包含首尾两天', async () => {

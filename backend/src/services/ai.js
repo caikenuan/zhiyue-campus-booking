@@ -1,6 +1,7 @@
 import { config } from '../config.js';
 import { pool } from '../db.js';
 import { getAvailability } from './availability.js';
+import { getSeatsForResource } from './seats.js';
 import { addDays, addMinutes, formatDate, formatTime, parseDate, startOfDay } from '../utils/time.js';
 
 const TYPE_LABELS = {
@@ -53,7 +54,8 @@ function parseRuleIntent(message) {
     const minute = Math.min(59, Number(clock[2]));
     startTime = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
   } else {
-    const spoken = /(上午|中午|下午|晚上)?\s*([0-9]{1,2}|[一二三四五六七八九十两]{1,3})\s*(?:点|时)\s*(半|[0-9]{1,2}|[一二三四五六七八九十]{1,3})?/.exec(text);
+    // “三点半”“三点30”都算分钟；点后面的空格不算，避免把“4 个人”的 4 当成分钟。
+    const spoken = /(上午|中午|下午|晚上)?\s*([0-9]{1,2}|[一二三四五六七八九十两]{1,3})\s*(?:点|时)(半|[0-9]{1,2}|[一二三四五六七八九十]{1,3})?/.exec(text);
     if (spoken) {
       const period = spoken[1] || '';
       let hour = parseChineseNumber(spoken[2]);
@@ -100,6 +102,14 @@ function parseRuleIntent(message) {
     people: Math.max(1, Number(people) || 1),
     resourceType,
     preference: text,
+    // 供 AI 页面判断是否需要追问：用户是否明确说了这些信息
+    explicitDate: Boolean(iso) || /今天|今日|明天|明日|后天/.test(text),
+    explicitTime: /(\d{1,2}):(\d{2})/.test(text)
+      || /(上午|中午|下午|晚上)?\s*([0-9]{1,2}|[一二三四五六七八九十两]{1,3})\s*(?:点|时)/.test(text),
+    explicitDuration: /半\s*个?\s*小时|半小时/.test(text)
+      || /([0-9]+|[一二两三四五六七八九十]+)\s*个?\s*小时/.test(text)
+      || /([0-9]+|[一二两三四五六七八九十]+)\s*分钟/.test(text),
+    explicitPeople: Boolean(peopleMatch),
   };
 }
 
@@ -148,6 +158,10 @@ async function parseWithLlm(message) {
       people: Math.max(1, Number(parsed.people) || 1),
       resourceType: TYPE_LABELS[parsed.resourceType] ? parsed.resourceType : null,
       preference: String(parsed.preference || message),
+      explicitDate: true,
+      explicitTime: true,
+      explicitDuration: true,
+      explicitPeople: true,
     };
   } catch {
     return null;
@@ -164,13 +178,20 @@ export async function findSeats(message) {
   const intent = llmIntent || parseRuleIntent(message);
   const source = llmIntent ? 'llm' : 'rule';
 
+  // 必要信息缺失时让 AI 页面追问，而不是默认编造。
+  const missing = [];
+  if (!intent.explicitDate) missing.push('date');
+  if (!intent.explicitTime) missing.push('startTime');
+  if (!intent.explicitDuration) missing.push('duration');
+  if (!intent.explicitPeople) missing.push('people');
+
   const [resources] = await pool.query(
     "SELECT * FROM resources WHERE status = 'OPEN' ORDER BY capacity ASC, id ASC",
   );
 
   const date = parseDate(intent.date);
   if (!date) {
-    return { interpretation: intent, candidates: [], source, fallback: source === 'rule' };
+    return { interpretation: intent, missing, candidates: [], source, fallback: source === 'rule' };
   }
 
   const candidates = [];
@@ -208,6 +229,19 @@ export async function findSeats(message) {
       building: resource.building,
       room: resource.room,
       capacity: Number(resource.capacity),
+      imageUrl: resource.image_url || null,
+      remaining: await (async () => {
+        try {
+          const seatData = await getSeatsForResource(resource.id, {
+            date: intent.date,
+            startAt: `${intent.date} ${formatTime(best.start)}:00`,
+            endAt: `${intent.date} ${formatTime(best.end)}:00`,
+          });
+          return seatData.availableCount;
+        } catch {
+          return null;
+        }
+      })(),
       startAt: `${intent.date} ${formatTime(best.start)}:00`,
       endAt: `${intent.date} ${formatTime(best.end)}:00`,
       startTime: formatTime(best.start),
@@ -220,6 +254,7 @@ export async function findSeats(message) {
   candidates.sort((a, b) => b.score - a.score || a.startAt.localeCompare(b.startAt));
   return {
     interpretation: intent,
+    missing,
     candidates: candidates.slice(0, 3),
     source,
     fallback: source === 'rule',

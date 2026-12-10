@@ -8,7 +8,7 @@ import { validate } from '../middleware/validate.js';
 import { AppError, ErrorCodes } from '../utils/errors.js';
 import { formatDate, parseDateTime } from '../utils/time.js';
 import { writeLog } from '../services/audit.js';
-import { getManagedResourceIds } from '../services/availability.js';
+import { getManagedResourceIds, getResourceOrThrow } from '../services/availability.js';
 import { checkIn, listBookingsForAdmin, reviewBooking } from '../services/booking.js';
 import {
   getUtilization,
@@ -37,6 +37,20 @@ const resourceSchema = z.object({
   description: z.string().max(255).optional().nullable(),
   // 由 /api/uploads 返回的 URL；只存 URL，不接收二进制
   imageUrl: z.string().trim().max(500).optional().nullable(),
+});
+
+const seatConfigSchema = z.object({
+  id: z.coerce.number().int().positive().optional(),
+  code: z.string().trim().min(1).max(16),
+  area: z.string().trim().min(1).max(50),
+  row: z.coerce.number().int().min(1).max(50),
+  col: z.coerce.number().int().min(1).max(50),
+  shape: z.enum(['CHAIR', 'DESK', 'ROOM', 'COURT']).default('CHAIR'),
+  status: z.enum(['AVAILABLE', 'DISABLED']).default('AVAILABLE'),
+});
+
+const layoutSchema = z.object({
+  seats: z.array(seatConfigSchema).min(1, '至少保留一个资源').max(200, '单个场地最多 200 个资源'),
 });
 
 const maintenanceSchema = z.object({
@@ -73,6 +87,10 @@ async function assertResourceScope(actor, resourceId) {
   }
 }
 
+async function getResourceForAdmin(resourceId) {
+  return getResourceOrThrow(pool, resourceId);
+}
+
 async function scopedResourceIds(actor) {
   if (actor.role === 'COLLEGE_ADMIN') return null;
   return getManagedResourceIds(pool, actor.id);
@@ -82,7 +100,10 @@ router.get('/dashboard', asyncHandler(async (req, res) => {
   const managed = await scopedResourceIds(req.user);
   if (managed && managed.length === 0) {
     res.json({
-      stats: { todayBookings: 0, pendingCheckin: 0, releasedToday: 0, activeResources: 0, suspendedUsers: 0 },
+      stats: {
+        todayBookings: 0, pendingCheckin: 0, pendingApproval: 0, checkedInToday: 0,
+        releasedToday: 0, activeResources: 0, suspendedUsers: 0,
+      },
       recentBookings: [],
     });
     return;
@@ -94,9 +115,11 @@ router.get('/dashboard', asyncHandler(async (req, res) => {
     params.push(managed);
   }
 
-  const [[todayRows], [pendingRows], [releasedRows], [resourceRows], [userRows], [recentRows]] = await Promise.all([
+  const [[todayRows], [pendingRows], [approvalRows], [checkedInRows], [releasedRows], [resourceRows], [userRows], [recentRows]] = await Promise.all([
     pool.query(`SELECT COUNT(*) AS count FROM bookings b WHERE DATE(b.start_at) = CURDATE() ${scope}`, params),
     pool.query(`SELECT COUNT(*) AS count FROM bookings b WHERE b.status = 'PENDING' AND DATE(b.start_at) = CURDATE() ${scope}`, params),
+    pool.query(`SELECT COUNT(*) AS count FROM bookings b WHERE b.status = 'PENDING_APPROVAL' ${scope}`, params),
+    pool.query(`SELECT COUNT(*) AS count FROM bookings b WHERE b.status = 'CHECKED_IN' AND DATE(b.start_at) = CURDATE() ${scope}`, params),
     pool.query(`SELECT COUNT(*) AS count FROM bookings b WHERE b.status = 'RELEASED' AND DATE(b.updated_at) = CURDATE() ${scope}`, params),
     pool.query(
       managed
@@ -121,6 +144,8 @@ router.get('/dashboard', asyncHandler(async (req, res) => {
     stats: {
       todayBookings: Number(todayRows[0]?.count || 0),
       pendingCheckin: Number(pendingRows[0]?.count || 0),
+      pendingApproval: Number(approvalRows[0]?.count || 0),
+      checkedInToday: Number(checkedInRows[0]?.count || 0),
       releasedToday: Number(releasedRows[0]?.count || 0),
       activeResources: Number(resourceRows[0]?.count || 0),
       suspendedUsers: Number(userRows[0]?.count || 0),
@@ -230,6 +255,122 @@ router.delete('/resources/:id', requireRole('COLLEGE_ADMIN'), asyncHandler(async
     resourceId: Number(req.params.id),
   });
   res.json({ deleted: true });
+}));
+
+router.get('/resources/:id/layout', asyncHandler(async (req, res) => {
+  await assertResourceScope(req.user, req.params.id);
+  const resource = await getResourceForAdmin(req.params.id);
+  const [rows] = await pool.query(
+    `SELECT id, seat_code, area, row_index, col_index, status, shape
+       FROM seats WHERE resource_id = ? ORDER BY row_index, col_index, id`,
+    [resource.id],
+  );
+  res.json({
+    resource: mapResource(resource),
+    seats: rows.map((row) => ({
+      id: Number(row.id),
+      code: row.seat_code,
+      area: row.area,
+      row: Number(row.row_index),
+      col: Number(row.col_index),
+      status: row.status,
+      shape: row.shape || 'CHAIR',
+    })),
+  });
+}));
+
+router.put('/resources/:id/layout', validate(layoutSchema), asyncHandler(async (req, res) => {
+  await assertResourceScope(req.user, req.params.id);
+  const resource = await getResourceForAdmin(req.params.id);
+  const incoming = req.body.seats;
+  const codes = new Set();
+  for (const seat of incoming) {
+    if (codes.has(seat.code)) {
+      throw new AppError(400, ErrorCodes.VALIDATION_ERROR, `资源编号重复：${seat.code}`);
+    }
+    codes.add(seat.code);
+  }
+
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [existingRows] = await conn.query(
+      'SELECT id, seat_code FROM seats WHERE resource_id = ? FOR UPDATE',
+      [resource.id],
+    );
+    const existingById = new Map(existingRows.map((row) => [Number(row.id), row]));
+    const existingByCode = new Map(existingRows.map((row) => [row.seat_code, row]));
+    const keptIds = new Set();
+
+    for (const seat of incoming) {
+      const target = (seat.id && existingById.get(Number(seat.id)))
+        || existingByCode.get(seat.code);
+      if (target) {
+        keptIds.add(Number(target.id));
+        await conn.query(
+          `UPDATE seats
+              SET seat_code = ?, area = ?, row_index = ?, col_index = ?, status = ?, shape = ?
+            WHERE id = ?`,
+          [seat.code, seat.area, seat.row, seat.col, seat.status, seat.shape, target.id],
+        );
+      } else {
+        const [result] = await conn.query(
+          `INSERT INTO seats (resource_id, seat_code, area, row_index, col_index, status, shape)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [resource.id, seat.code, seat.area, seat.row, seat.col, seat.status, seat.shape],
+        );
+        keptIds.add(Number(result.insertId));
+      }
+    }
+
+    // 被移除的资源：已有预约/槽位引用时改为停用，避免破坏历史数据；否则物理删除。
+    for (const row of existingRows) {
+      const id = Number(row.id);
+      if (keptIds.has(id)) continue;
+      const [[bookingRef], [slotRef]] = await Promise.all([
+        conn.query('SELECT COUNT(*) AS count FROM bookings WHERE seat_id = ?', [id]),
+        conn.query('SELECT COUNT(*) AS count FROM seat_slots WHERE seat_id = ?', [id]),
+      ]);
+      if (Number(bookingRef[0]?.count || 0) > 0 || Number(slotRef[0]?.count || 0) > 0) {
+        await conn.query("UPDATE seats SET status = 'DISABLED' WHERE id = ?", [id]);
+      } else {
+        await conn.query('DELETE FROM seats WHERE id = ?', [id]);
+      }
+    }
+
+    await conn.commit();
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
+
+  await writeLog(pool, {
+    actorId: req.user.id,
+    action: 'RESOURCE_LAYOUT_UPDATED',
+    targetType: 'resource',
+    targetId: resource.id,
+    resourceId: resource.id,
+    detail: { seatCount: incoming.length },
+  });
+
+  const [rows] = await pool.query(
+    `SELECT id, seat_code, area, row_index, col_index, status, shape
+       FROM seats WHERE resource_id = ? ORDER BY row_index, col_index, id`,
+    [resource.id],
+  );
+  res.json({
+    seats: rows.map((row) => ({
+      id: Number(row.id),
+      code: row.seat_code,
+      area: row.area,
+      row: Number(row.row_index),
+      col: Number(row.col_index),
+      status: row.status,
+      shape: row.shape || 'CHAIR',
+    })),
+  });
 }));
 
 router.get('/resources/:id/maintenance', asyncHandler(async (req, res) => {
@@ -432,6 +573,74 @@ router.get('/stats/utilization', asyncHandler(async (req, res) => {
   const from = req.query.from || formatDate(new Date(Date.now() - 6 * 86_400_000));
   const items = await getUtilization(req.user, from, to);
   res.json({ from, to, items });
+}));
+
+// 运营仪表盘图表：全部来自真实预约数据，场地管理员只统计自己负责的场地。
+router.get('/stats/charts', asyncHandler(async (req, res) => {
+  const managed = await scopedResourceIds(req.user);
+  if (managed && managed.length === 0) {
+    res.json({ daily: [], hourly: [], typeDistribution: [], topResources: [] });
+    return;
+  }
+  const scope = managed ? 'AND b.resource_id IN (?)' : '';
+  const params = managed ? [managed] : [];
+
+  const [dailyRows] = await pool.query(
+    `SELECT DATE_FORMAT(b.start_at, '%Y-%m-%d') AS day, COUNT(*) AS count
+       FROM bookings b
+      WHERE b.start_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) ${scope}
+      GROUP BY DATE_FORMAT(b.start_at, '%Y-%m-%d')
+      ORDER BY day`,
+    params,
+  );
+  const dailyMap = new Map(dailyRows.map((row) => [row.day, Number(row.count)]));
+  const daily = [];
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const date = formatDate(new Date(Date.now() - offset * 86_400_000));
+    daily.push({ date, count: dailyMap.get(date) || 0 });
+  }
+
+  const [hourlyRows] = await pool.query(
+    `SELECT HOUR(b.start_at) AS hour, COUNT(*) AS count
+       FROM bookings b
+      WHERE b.start_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) ${scope}
+      GROUP BY HOUR(b.start_at)
+      ORDER BY hour`,
+    params,
+  );
+
+  const [typeRows] = await pool.query(
+    `SELECT r.type AS type, COUNT(*) AS count
+       FROM bookings b
+       JOIN resources r ON r.id = b.resource_id
+      WHERE b.start_at >= DATE_SUB(CURDATE(), INTERVAL 29 DAY) ${scope}
+      GROUP BY r.type
+      ORDER BY count DESC`,
+    params,
+  );
+
+  const [topRows] = await pool.query(
+    `SELECT r.id AS resourceId, r.name AS name, r.type AS type, COUNT(*) AS count
+       FROM bookings b
+       JOIN resources r ON r.id = b.resource_id
+      WHERE b.start_at >= DATE_SUB(CURDATE(), INTERVAL 29 DAY) ${scope}
+      GROUP BY r.id, r.name, r.type
+      ORDER BY count DESC
+      LIMIT 5`,
+    params,
+  );
+
+  res.json({
+    daily,
+    hourly: hourlyRows.map((row) => ({ hour: Number(row.hour), count: Number(row.count) })),
+    typeDistribution: typeRows.map((row) => ({ type: row.type, count: Number(row.count) })),
+    topResources: topRows.map((row) => ({
+      resourceId: Number(row.resourceId),
+      name: row.name,
+      type: row.type,
+      count: Number(row.count),
+    })),
+  });
 }));
 
 router.get('/logs', asyncHandler(async (req, res) => {
