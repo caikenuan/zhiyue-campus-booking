@@ -1,16 +1,16 @@
 /* 智约 · 自然木质调 全局设计规范 */
 page {
-  --c-bg: #F5F1E9;
+  --c-bg: #F5F1E8;
   --c-card: #FFFFFF;
-  --c-wood: #D8C3A5;
-  --c-wood-light: #F1E8DA;
-  --c-brown: #A47B55;
-  --c-brown-deep: #8C6544;
-  --c-text: #493A2E;
-  --c-sub: #89847D;
-  --c-green: #78917B;
+  --c-wood: #E9DDCA;
+  --c-wood-light: #F3EBDD;
+  --c-brown: #967452;
+  --c-brown-deep: #7C5E42;
+  --c-text: #493C30;
+  --c-sub: #8C8982;
+  --c-green: #718A76;
   --c-green-light: #E9EFE7;
-  --c-line: #EAE4DA;
+  --c-line: #EAE3D6;
   --c-bg-soft: #FAF7F1;
 
   background: var(--c-bg);

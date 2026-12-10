@@ -3,7 +3,10 @@
     <el-aside width="220px" class="aside">
       <div class="brand">
         <div class="brand-mark">智约</div>
-        <div class="brand-sub">校园空间管理后台</div>
+        <div>
+          <div class="brand-name">智约 · 管理后台</div>
+          <div class="brand-sub">校园共享空间预约平台</div>
+        </div>
       </div>
       <el-menu :default-active="route.path" router class="menu">
         <el-menu-item index="/dashboard">
@@ -86,41 +89,62 @@ function onCommand(command) {
   height: 100vh;
 }
 .aside {
-  background: #0f172a;
-  color: #e2e8f0;
+  background: #111827;
+  color: #e5e7eb;
   display: flex;
   flex-direction: column;
 }
 .brand {
-  padding: 22px 20px 16px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 18px 16px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
 }
 .brand-mark {
-  font-size: 24px;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #3976d9, #2c5fb3);
+  color: #fff;
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: 2px;
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(57, 118, 217, 0.35);
+}
+.brand-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: #f8fafc;
+  letter-spacing: 0.5px;
 }
 .brand-sub {
-  margin-top: 4px;
-  font-size: 12px;
+  font-size: 11px;
   color: #94a3b8;
+  margin-top: 2px;
 }
 .menu {
   border-right: none;
   background: transparent;
+  padding-top: 8px;
   --el-menu-bg-color: transparent;
   --el-menu-text-color: #cbd5e1;
   --el-menu-hover-bg-color: rgba(148, 163, 184, 0.12);
   --el-menu-active-color: #ffffff;
 }
 .menu :deep(.el-menu-item.is-active) {
-  background: #2563eb;
+  background: #3976d9;
   border-radius: 8px;
   margin: 4px 10px;
+  box-shadow: 0 4px 12px rgba(57, 118, 217, 0.3);
 }
 .menu :deep(.el-menu-item) {
   margin: 4px 10px;
   border-radius: 8px;
+  height: 44px;
 }
 .header {
   background: #fff;
@@ -128,15 +152,20 @@ function onCommand(command) {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  height: 60px;
 }
 .header-title {
   font-size: 17px;
   font-weight: 600;
+  color: #0f172a;
 }
 .header-tip {
   margin-left: 12px;
   font-size: 12px;
-  color: #9ca3af;
+  color: #94a3b8;
+  padding: 2px 8px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
 }
 .user-chip {
   display: inline-flex;
@@ -149,5 +178,6 @@ function onCommand(command) {
 .main {
   padding: 20px;
   overflow-y: auto;
+  background: #f3f4f6;
 }
 </style>

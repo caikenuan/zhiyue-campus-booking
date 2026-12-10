@@ -14,16 +14,17 @@ INSERT INTO users (id, student_no, name, password_hash, role, status, credit_sco
   (4, '2024030202107', '史曼琪', 'e1e034cbfee435504844a21413235c7f:6453271a56b99ce2f8fa6e58e5ba55b044e5ff320b7256d8a403c9dd38d4a4af7cac774241e64a44c3933ec82ac954830ecfa5dfa38255d7e5f98e9536d00414', 'STUDENT', 'ACTIVE', 100),
   (5, '2024000001', '测试学生', 'e1e034cbfee435504844a21413235c7f:6453271a56b99ce2f8fa6e58e5ba55b044e5ff320b7256d8a403c9dd38d4a4af7cac774241e64a44c3933ec82ac954830ecfa5dfa38255d7e5f98e9536d00414', 'STUDENT', 'ACTIVE', 90);
 
-INSERT INTO resources (id, name, type, building, room, capacity, open_from, open_to, status, description) VALUES
-  (1, '研讨室 A-201', 'SEMINAR', '图书馆', 'A-201', 8, '08:00:00', '22:00:00', 'OPEN', '带白板和投屏，适合小组讨论'),
-  (2, '研讨室 A-202', 'SEMINAR', '图书馆', 'A-202', 6, '08:00:00', '22:00:00', 'OPEN', '安静，适合面试和小组作业'),
-  (3, '自习区 B-101', 'STUDY', '教学楼B', 'B-101', 30, '07:00:00', '22:30:00', 'OPEN', '开放自习区，按座位区分时段'),
-  (4, '琴房 C-105', 'PIANO', '艺术楼', 'C-105', 2, '09:00:00', '21:00:00', 'OPEN', '立式钢琴，需保持安静'),
-  (5, '活动室 D-301', 'ACTIVITY', '学生中心', 'D-301', 20, '09:00:00', '21:00:00', 'OPEN', '可移动桌椅，适合社团活动'),
-  (6, '羽毛球场 1 号', 'SPORTS', '体育馆', '1号场', 4, '08:00:00', '21:00:00', 'OPEN', '室内羽毛球场地');
+INSERT INTO resources (id, name, type, building, room, capacity, open_from, open_to, status, description, image_url) VALUES
+  (1, '研讨室 A-201', 'SEMINAR', '图书馆', 'A-201', 8, '08:00:00', '22:00:00', 'OPEN', '带白板和投屏，适合小组讨论', '/uploads/images/seed/seminar-a201.jpg'),
+  (2, '研讨室 A-202', 'SEMINAR', '图书馆', 'A-202', 6, '08:00:00', '22:00:00', 'OPEN', '安静，适合面试和小组作业', '/uploads/images/seed/seminar-a202.jpg'),
+  (3, '自习区 B-101', 'STUDY', '教学楼B', 'B-101', 30, '07:00:00', '22:30:00', 'OPEN', '开放自习区，按座位区分时段', '/uploads/images/seed/study-b101.jpg'),
+  (4, '琴房 C-105', 'PIANO', '艺术楼', 'C-105', 2, '09:00:00', '21:00:00', 'OPEN', '立式钢琴，需保持安静', '/uploads/images/seed/piano-c105.jpg'),
+  (5, '活动室 D-301', 'ACTIVITY', '学生中心', 'D-301', 20, '09:00:00', '21:00:00', 'OPEN', '可移动桌椅，适合社团活动', '/uploads/images/seed/activity-d301.jpg'),
+  (6, '羽毛球场 1 号', 'SPORTS', '体育馆', '1号场', 4, '08:00:00', '21:00:00', 'OPEN', '室内羽毛球场地', '/uploads/images/seed/badminton-court1.jpg');
 
--- 座位布局：A-201 8 座（2×4）、A-202 6 座（2×3）、B-101 30 座（5×6）、
--- C-105 2 座（1×2）、D-301 20 座（4×5）、羽毛球场 4 座（2×2）。
+-- 资源布局：A-201 8 座（2×4）、A-202 6 座（2×3）、B-101 30 座（5×6）、
+-- C-105 2 间琴房、D-301 20 座（4×5）、羽毛球场 4 片（2×2）。
+-- shape 区分布局：CHAIR 座椅 / DESK 学习桌位 / ROOM 独立琴房 / COURT 球场。
 -- C30 设为维护停用，用于演示灰色不可选座位。
 INSERT INTO seats (resource_id, seat_code, area, row_index, col_index, status) VALUES
   (1, 'A01', '靠窗区', 1, 1, 'AVAILABLE'),
@@ -99,8 +100,18 @@ INSERT INTO seats (resource_id, seat_code, area, row_index, col_index, status) V
 
   (6, 'F01', '比赛区', 1, 1, 'AVAILABLE'),
   (6, 'F02', '比赛区', 1, 2, 'AVAILABLE'),
-  (6, 'F03', '候场区', 2, 1, 'AVAILABLE'),
-  (6, 'F04', '候场区', 2, 2, 'AVAILABLE');
+  (6, 'F03', '比赛区', 2, 1, 'AVAILABLE'),
+  (6, 'F04', '比赛区', 2, 2, 'AVAILABLE');
+
+-- 不同场地使用不同资源形态，供小程序按 shape 渲染差异化布局。
+UPDATE seats SET shape = 'DESK' WHERE resource_id = 3;
+UPDATE seats SET shape = 'CHAIR' WHERE resource_id IN (1, 2, 5);
+UPDATE seats SET shape = 'ROOM', seat_code = '琴房01' WHERE resource_id = 4 AND seat_code = 'D01';
+UPDATE seats SET shape = 'ROOM', seat_code = '琴房02' WHERE resource_id = 4 AND seat_code = 'D02';
+UPDATE seats SET shape = 'COURT', seat_code = '1号场' WHERE resource_id = 6 AND seat_code = 'F01';
+UPDATE seats SET shape = 'COURT', seat_code = '2号场' WHERE resource_id = 6 AND seat_code = 'F02';
+UPDATE seats SET shape = 'COURT', seat_code = '3号场' WHERE resource_id = 6 AND seat_code = 'F03';
+UPDATE seats SET shape = 'COURT', seat_code = '4号场' WHERE resource_id = 6 AND seat_code = 'F04';
 
 INSERT INTO resource_managers (resource_id, user_id) VALUES
   (1, 2), (2, 2), (3, 2);

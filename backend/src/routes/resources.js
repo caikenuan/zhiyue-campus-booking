@@ -24,6 +24,8 @@ export function mapResource(resource) {
     name: resource.name,
     type: resource.type,
     typeLabel: TYPE_LABELS[resource.type] || resource.type,
+    // 前端选座页据此选择布局模板
+    layoutType: resource.type,
     building: resource.building,
     room: resource.room,
     capacity: Number(resource.capacity),

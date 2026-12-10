@@ -62,7 +62,6 @@
   >
     <view class="venue-thumb">
       <image class="venue-thumb-img" src="{{item.image}}" mode="aspectFill" lazy-load />
-      <view class="thumb-badge">示意图</view>
     </view>
     <view class="venue-main">
       <view class="between">

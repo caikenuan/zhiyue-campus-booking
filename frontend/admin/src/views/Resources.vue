@@ -47,9 +47,10 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="220" fixed="right">
+        <el-table-column label="操作" width="290" fixed="right">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="openEdit(row)">编辑</el-button>
+            <el-button text type="primary" size="small" @click="openLayout(row)">座位布局</el-button>
             <el-button text type="warning" size="small" @click="openMaintenance(row)">维护时段</el-button>
             <el-button
               v-if="auth.isCollegeAdmin"
@@ -154,13 +155,88 @@
         </el-table-column>
       </el-table>
     </el-drawer>
+
+    <el-drawer v-model="layoutVisible" :title="`座位 / 资源布局 · ${layoutResource?.name || ''}`" size="720px">
+      <div v-loading="layoutLoading">
+        <el-alert
+          :title="layoutHint"
+          type="info"
+          :closable="false"
+          show-icon
+          style="margin-bottom: 12px"
+        />
+
+        <div class="layout-tools">
+          <el-input-number v-model="batchForm.rows" :min="1" :max="50" controls-position="right" />
+          <span class="muted">行 ×</span>
+          <el-input-number v-model="batchForm.cols" :min="1" :max="50" controls-position="right" />
+          <el-input v-model="batchForm.prefix" placeholder="编号前缀" style="width: 110px" />
+          <el-input v-model="batchForm.area" placeholder="区域名称" style="width: 130px" />
+          <el-button :icon="Grid" @click="batchGenerate">批量生成</el-button>
+          <el-button type="primary" :icon="Plus" @click="addSeat">新增一个</el-button>
+        </div>
+
+        <el-table :data="layoutSeats" size="small" max-height="calc(100vh - 320px)">
+          <el-table-column label="编号" width="120">
+            <template #default="{ row }">
+              <el-input v-model="row.code" size="small" maxlength="16" />
+            </template>
+          </el-table-column>
+          <el-table-column label="区域" min-width="120">
+            <template #default="{ row }">
+              <el-input v-model="row.area" size="small" maxlength="50" />
+            </template>
+          </el-table-column>
+          <el-table-column label="行" width="80">
+            <template #default="{ row }">
+              <el-input-number v-model="row.row" :min="1" :max="50" size="small" controls-position="right" />
+            </template>
+          </el-table-column>
+          <el-table-column label="列" width="80">
+            <template #default="{ row }">
+              <el-input-number v-model="row.col" :min="1" :max="50" size="small" controls-position="right" />
+            </template>
+          </el-table-column>
+          <el-table-column label="形态" width="110">
+            <template #default="{ row }">
+              <el-select v-model="row.shape" size="small">
+                <el-option v-for="(label, value) in SHAPE_LABELS" :key="value" :label="label" :value="value" />
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column label="状态" width="100">
+            <template #default="{ row }">
+              <el-select v-model="row.status" size="small">
+                <el-option label="可预约" value="AVAILABLE" />
+                <el-option label="停用" value="DISABLED" />
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="70">
+            <template #default="{ $index }">
+              <el-button text type="danger" size="small" @click="layoutSeats.splice($index, 1)">
+                删除
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+
+        <div class="layout-footer">
+          <span class="muted">共 {{ layoutSeats.length }} 个资源（1–200）</span>
+          <div>
+            <el-button @click="layoutVisible = false">取消</el-button>
+            <el-button type="primary" :loading="layoutSaving" @click="saveLayout">保存布局</el-button>
+          </div>
+        </div>
+      </div>
+    </el-drawer>
   </div>
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { Plus, Refresh, Upload } from '@element-plus/icons-vue';
+import { Grid, Plus, Refresh, Upload } from '@element-plus/icons-vue';
 import { api, errorMessage } from '../api';
 import { useAuthStore } from '../stores/auth';
 import { TYPE_LABELS } from '../constants';
@@ -179,6 +255,150 @@ const currentResource = ref(null);
 const maintenanceList = ref([]);
 const maintenanceForm = reactive({ startAt: '', endAt: '', reason: '' });
 const maintenanceSaving = ref(false);
+
+// 座位 / 资源布局配置
+const SHAPE_LABELS = {
+  CHAIR: '座椅',
+  DESK: '学习桌位',
+  ROOM: '独立房间',
+  COURT: '独立球场',
+};
+const SHAPE_BY_TYPE = {
+  SEMINAR: 'CHAIR',
+  STUDY: 'DESK',
+  PIANO: 'ROOM',
+  ACTIVITY: 'ROOM',
+  SPORTS: 'COURT',
+};
+const LAYOUT_HINTS = {
+  SEMINAR: '研讨室按座椅配置，小程序会以会议桌布局渲染。',
+  STUDY: '自习区按学习桌位配置，建议用“批量生成”按行列铺开。',
+  PIANO: '琴房每个资源代表一间独立琴房，编号建议“琴房01”。',
+  ACTIVITY: '活动室按房间或座位配置，整间预约请用“独立房间”。',
+  SPORTS: '运动场每个资源代表一片场地，编号建议“1号场”。',
+};
+const layoutVisible = ref(false);
+const layoutLoading = ref(false);
+const layoutSaving = ref(false);
+const layoutResource = ref(null);
+const layoutSeats = ref([]);
+const batchForm = reactive({ rows: 2, cols: 4, prefix: 'A', area: '普通区' });
+
+const layoutHint = computed(() => {
+  const type = layoutResource.value?.type;
+  return LAYOUT_HINTS[type] || '按实际资源逐个配置编号、区域与行列位置，小程序选座页会按此渲染。';
+});
+
+async function openLayout(row) {
+  layoutResource.value = row;
+  layoutVisible.value = true;
+  layoutLoading.value = true;
+  layoutSeats.value = [];
+  Object.assign(batchForm, {
+    rows: 2,
+    cols: 4,
+    prefix: 'A',
+    area: typeArea(row.type),
+  });
+  try {
+    const { data } = await api.get(`/admin/resources/${row.id}/layout`);
+    layoutSeats.value = data.seats.map((seat) => ({ ...seat }));
+  } catch (error) {
+    ElMessage.error(errorMessage(error));
+  } finally {
+    layoutLoading.value = false;
+  }
+}
+
+function typeArea(type) {
+  return {
+    SEMINAR: '讨论区',
+    STUDY: '普通区',
+    PIANO: '琴房区',
+    ACTIVITY: '活动区',
+    SPORTS: '比赛区',
+  }[type] || '普通区';
+}
+
+function addSeat() {
+  const type = layoutResource.value?.type || 'SEMINAR';
+  const shape = SHAPE_BY_TYPE[type] || 'CHAIR';
+  const index = layoutSeats.value.length + 1;
+  const prefix = type === 'PIANO' ? '琴房' : type === 'SPORTS' ? '' : batchForm.prefix || 'A';
+  layoutSeats.value.push({
+    code: type === 'SPORTS' ? `${index}号场` : `${prefix}${String(index).padStart(2, '0')}`,
+    area: batchForm.area || typeArea(type),
+    row: Math.ceil(index / (batchForm.cols || 1)),
+    col: ((layoutSeats.value.length) % (batchForm.cols || 1)) + 1,
+    shape,
+    status: 'AVAILABLE',
+  });
+}
+
+function batchGenerate() {
+  const { rows, cols, prefix, area } = batchForm;
+  if (!rows || !cols) return;
+  const type = layoutResource.value?.type || 'SEMINAR';
+  const shape = SHAPE_BY_TYPE[type] || 'CHAIR';
+  const start = layoutSeats.value.length;
+  for (let r = 1; r <= rows; r += 1) {
+    for (let c = 1; c <= cols; c += 1) {
+      const index = start + (r - 1) * cols + c;
+      layoutSeats.value.push({
+        code: `${prefix || 'A'}${String(index).padStart(2, '0')}`,
+        area: area || typeArea(type),
+        row: r,
+        col: c,
+        shape,
+        status: 'AVAILABLE',
+      });
+    }
+  }
+}
+
+async function saveLayout() {
+  if (layoutSeats.value.length === 0) {
+    ElMessage.warning('至少保留一个资源');
+    return;
+  }
+  if (layoutSeats.value.length > 200) {
+    ElMessage.warning('单个场地最多 200 个资源');
+    return;
+  }
+  const codes = new Set();
+  for (const seat of layoutSeats.value) {
+    const code = String(seat.code || '').trim();
+    if (!code) {
+      ElMessage.warning('资源编号不能为空');
+      return;
+    }
+    if (codes.has(code)) {
+      ElMessage.warning(`资源编号重复：${code}`);
+      return;
+    }
+    codes.add(code);
+  }
+  layoutSaving.value = true;
+  try {
+    await api.put(`/admin/resources/${layoutResource.value.id}/layout`, {
+      seats: layoutSeats.value.map((seat) => ({
+        id: seat.id,
+        code: String(seat.code).trim(),
+        area: seat.area,
+        row: seat.row,
+        col: seat.col,
+        shape: seat.shape,
+        status: seat.status,
+      })),
+    });
+    ElMessage.success('布局已保存，小程序选座页已同步');
+    layoutVisible.value = false;
+  } catch (error) {
+    ElMessage.error(errorMessage(error));
+  } finally {
+    layoutSaving.value = false;
+  }
+}
 
 function defaultForm() {
   return {
@@ -341,5 +561,20 @@ onMounted(load);
 
 .upload-tip {
   font-size: 12px;
+}
+
+.layout-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.layout-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
 }
 </style>

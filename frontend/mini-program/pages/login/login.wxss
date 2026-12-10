@@ -2,7 +2,7 @@
   min-height: 100vh;
   box-sizing: border-box;
   padding: 0 40rpx 60rpx;
-  background: linear-gradient(180deg, #EFE3D2 0%, #F5F1E9 46%, #F5F1E9 100%);
+  background: linear-gradient(180deg, #EFE3D2 0%, #F5F1E8 46%, #F5F1E8 100%);
 }
 
 .hero {
@@ -27,7 +27,7 @@
 .hero-sub {
   margin-top: 14rpx;
   font-size: 24rpx;
-  color: #8E7358;
+  color: #8A6A4C;
   letter-spacing: 1rpx;
 }
 

@@ -1,5 +1,7 @@
-// 场地本地图片映射：优先按场地 ID，其次按类型，最后使用通用图。
-// 图片均为符合场地类型的场景参考图（示意图），不冒充实拍。
+// 场地图片映射：优先后台配置的图片（含管理员上传），
+// 没有时按场地 ID、类型使用本地场景参考图，最后使用通用图。
+const { getApiBase } = require('./config');
+
 const DEFAULT_IMAGE = '/assets/venues/default.jpg';
 
 const RESOURCE_IMAGES = {
@@ -19,11 +21,26 @@ const TYPE_IMAGES = {
   SPORTS: '/assets/venues/sports-court.jpg',
 };
 
+// 后端返回的图片可能是相对路径（/uploads/...），小程序需要补成完整地址。
+function resolveRemoteImage(url) {
+  if (!url) return '';
+  const text = String(url).trim();
+  if (!text) return '';
+  if (/^https?:\/\//i.test(text)) return text;
+  if (text.startsWith('/')) {
+    return getApiBase().replace(/\/api\/?$/, '') + text;
+  }
+  return text;
+}
+
 function venueImage(resourceId, type, remoteUrl) {
+  // 后台配置/上传的图片优先，保证管理端替换后小程序同步生效。
+  const remote = resolveRemoteImage(remoteUrl);
+  if (remote) return remote;
   const byId = RESOURCE_IMAGES[String(resourceId)];
   if (byId) return byId;
   if (type && TYPE_IMAGES[type]) return TYPE_IMAGES[type];
-  return remoteUrl || DEFAULT_IMAGE;
+  return DEFAULT_IMAGE;
 }
 
 // 给接口返回的场地/推荐项补充本地 image 字段，WXML 直接渲染 item.image

@@ -19,7 +19,7 @@
 .hero-sub {
   margin-top: 8rpx;
   font-size: 24rpx;
-  color: #8E7358;
+  color: #8A6A4C;
 }
 
 .step-row {
