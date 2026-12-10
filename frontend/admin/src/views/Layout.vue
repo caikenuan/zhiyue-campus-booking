@@ -43,7 +43,7 @@
       <el-header class="header">
         <div>
           <span class="header-title">{{ route.meta.title || '管理后台' }}</span>
-          <span class="header-tip">本地演示环境</span>
+          <span class="header-tip">{{ isProd ? '云端部署环境' : '本地演示环境' }}</span>
         </div>
         <el-dropdown @command="onCommand">
           <span class="user-chip">
@@ -75,6 +75,7 @@ const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
 const roleLabel = computed(() => ROLE_LABELS[auth.user?.role] || '');
+const isProd = import.meta.env.PROD;
 
 function onCommand(command) {
   if (command === 'logout') {
