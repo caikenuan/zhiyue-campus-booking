@@ -10,36 +10,14 @@
       </div>
 
       <div class="menu-wrap">
-        <div class="menu-label">功能导航</div>
-        <el-menu :default-active="route.path" router class="menu">
-          <el-menu-item index="/dashboard">
-            <el-icon><DataBoard /></el-icon><span>运营仪表盘</span>
-          </el-menu-item>
-          <el-menu-item index="/resources">
-            <el-icon><OfficeBuilding /></el-icon><span>场地与时段</span>
-          </el-menu-item>
-          <el-menu-item index="/bookings">
-            <el-icon><Calendar /></el-icon><span>预约审批</span>
-          </el-menu-item>
-          <el-menu-item v-if="auth.isCollegeAdmin" index="/users">
-            <el-icon><User /></el-icon><span>用户与角色</span>
-          </el-menu-item>
-          <el-menu-item index="/no-shows">
-            <el-icon><Warning /></el-icon><span>爽约名单</span>
-          </el-menu-item>
-          <el-menu-item index="/stats">
-            <el-icon><TrendCharts /></el-icon><span>利用率统计</span>
-          </el-menu-item>
-          <el-menu-item index="/appeals">
-            <el-icon><ChatLineSquare /></el-icon><span>申诉处理</span>
-          </el-menu-item>
-          <el-menu-item index="/logs">
-            <el-icon><Document /></el-icon><span>操作日志</span>
-          </el-menu-item>
-          <el-menu-item index="/rules">
-            <el-icon><Setting /></el-icon><span>规则参数</span>
-          </el-menu-item>
-        </el-menu>
+        <div v-for="group in menuGroups" :key="group.title" class="menu-group">
+          <div class="menu-label">{{ group.title }}</div>
+          <el-menu :default-active="route.path" router class="menu">
+            <el-menu-item v-for="item in group.items" :key="item.path" :index="item.path">
+              <el-icon><component :is="item.icon" /></el-icon><span>{{ item.label }}</span>
+            </el-menu-item>
+          </el-menu>
+        </div>
       </div>
 
       <div class="aside-footer">
@@ -67,6 +45,17 @@
 <script setup>
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import {
+  Calendar,
+  ChatLineSquare,
+  DataBoard,
+  Document,
+  OfficeBuilding,
+  Setting,
+  TrendCharts,
+  User,
+  Warning,
+} from '@element-plus/icons-vue';
 import { useAuthStore } from '../stores/auth';
 import { ROLE_LABELS } from '../constants';
 
@@ -76,6 +65,47 @@ const auth = useAuthStore();
 const roleLabel = computed(() => ROLE_LABELS[auth.user?.role] || '');
 const avatarLetter = computed(() => (auth.user?.name || '管理员').slice(0, 1));
 const isProd = import.meta.env.PROD;
+
+const allMenuGroups = [
+  {
+    title: '概览',
+    items: [
+      { path: '/dashboard', label: '运营仪表盘', icon: DataBoard },
+    ],
+  },
+  {
+    title: '业务管理',
+    items: [
+      { path: '/resources', label: '场地与时段', icon: OfficeBuilding },
+      { path: '/bookings', label: '预约审批', icon: Calendar },
+    ],
+  },
+  {
+    title: '用户与信用',
+    items: [
+      { path: '/users', label: '用户与角色', icon: User, collegeOnly: true },
+      { path: '/no-shows', label: '爽约名单', icon: Warning },
+      { path: '/appeals', label: '申诉处理', icon: ChatLineSquare },
+    ],
+  },
+  {
+    title: '数据与系统',
+    items: [
+      { path: '/stats', label: '利用率统计', icon: TrendCharts },
+      { path: '/logs', label: '操作日志', icon: Document },
+      { path: '/rules', label: '规则参数', icon: Setting },
+    ],
+  },
+];
+
+const menuGroups = computed(() =>
+  allMenuGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !item.collegeOnly || auth.isCollegeAdmin),
+    }))
+    .filter((group) => group.items.length > 0),
+);
 
 function logout() {
   auth.logout();
@@ -140,13 +170,18 @@ function logout() {
 .menu-wrap {
   flex: 1;
   overflow-y: auto;
-  padding-top: 14px;
+  padding: 12px 0 10px;
+}
+
+.menu-group + .menu-group {
+  margin-top: 10px;
 }
 
 .menu-label {
-  margin: 0 22px 8px;
+  margin: 0 22px 6px;
   font-size: 12.5px;
-  letter-spacing: 1.5px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
   color: rgba(206, 224, 248, 0.42);
 }
 
@@ -161,10 +196,10 @@ function logout() {
 }
 
 .menu :deep(.el-menu-item) {
-  margin: 3px 12px;
+  margin: 2px 12px;
   border-radius: 10px;
-  height: 46px;
-  line-height: 46px;
+  height: 44px;
+  line-height: 44px;
   font-size: 16px;
   transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
