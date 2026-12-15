@@ -4,7 +4,7 @@
 **/node_modules
 **/dist
 docs
-database
+database/data
 scripts
 *.docx
 *.pdf
