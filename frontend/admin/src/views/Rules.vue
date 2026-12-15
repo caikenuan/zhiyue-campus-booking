@@ -13,7 +13,7 @@
       :closable="false"
       show-icon
       title="规则参数以签字确认单为准"
-      description="最小预约粒度 30 分钟；单次最长 4 小时；允许首尾相接；仅可预约今天和明天；开始后 15 分钟未签到自动释放；近 30 天累计 3 次爽约停权 7 天。"
+      :description="rulesSummary"
       style="margin-bottom: 16px"
     />
 
@@ -31,7 +31,7 @@
         <li>禁止跨天预约，预约起止必须在同一自然日内。</li>
         <li>场地维护时段内禁止预约；维护时段由授权管理员设置。</li>
         <li>同一场地预约不得重叠，但允许前一笔结束时刻等于后一笔开始时刻。</li>
-        <li>续约视为相邻的新预约，每笔仍不超过 4 小时，连续使用可超过 4 小时。</li>
+        <li>续约视为相邻的新预约，每笔仍不超过 {{ maxBookingHours }} 小时，连续使用可超过 {{ maxBookingHours }} 小时。</li>
         <li>管理员可核实后辅助签到；预约已自动释放的不得补记正常签到，只能走异常申诉（C-09）。</li>
       </ul>
     </div>
@@ -47,36 +47,58 @@ import { api, errorMessage } from '../api';
 const loading = ref(false);
 const rules = ref({});
 
+function ruleNumber(key, fallback) {
+  const value = Number(rules.value[key]);
+  return Number.isFinite(value) ? value : fallback;
+}
+
+const slotMinutes = computed(() => ruleNumber('slotMinutes', 30));
+const maxBookingHours = computed(() => {
+  const minutes = ruleNumber('maxBookingMinutes', 240);
+  return Number((minutes / 60).toFixed(2));
+});
+const advanceDays = computed(() => ruleNumber('advanceDays', 1));
+const checkinGraceMinutes = computed(() => ruleNumber('checkinGraceMinutes', 15));
+const noShowLimit = computed(() => ruleNumber('noShowLimit', 3));
+const noShowWindowDays = computed(() => ruleNumber('noShowWindowDays', 30));
+const suspensionDays = computed(() => ruleNumber('suspensionDays', 7));
+const adjacentLabel = computed(() => rules.value.adjacentLabel || '允许首尾相接');
+const advanceDaysLabel = computed(() => rules.value.advanceDaysLabel || '仅可预约今日及明日');
+
+const rulesSummary = computed(() =>
+  `最小预约粒度 ${slotMinutes.value} 分钟；单次最长 ${maxBookingHours.value} 小时；${adjacentLabel.value}；${advanceDaysLabel.value}；开始后 ${checkinGraceMinutes.value} 分钟未签到自动释放；近 ${noShowWindowDays.value} 天累计 ${noShowLimit.value} 次爽约停权 ${suspensionDays.value} 天。`,
+);
+
 const ruleItems = computed(() => [
   {
     label: '最小预约粒度',
-    value: `${rules.value.slotMinutes || 30} 分钟`,
-    note: '开始与结束必须是 30 分钟整数倍',
+    value: `${slotMinutes.value} 分钟`,
+    note: `开始与结束必须是 ${slotMinutes.value} 分钟整数倍`,
   },
   {
     label: '单次最长时长',
-    value: `${(rules.value.maxBookingMinutes || 240) / 60} 小时`,
-    note: '续约另计，每笔仍不超过 4 小时',
+    value: `${maxBookingHours.value} 小时`,
+    note: `续约另计，每笔仍不超过 ${maxBookingHours.value} 小时`,
   },
   {
     label: '相邻时段',
-    value: rules.value.adjacentLabel || '允许首尾相接',
+    value: adjacentLabel.value,
     note: '10:00-11:00 与 11:00-12:00 可共存',
   },
   {
     label: '提前预约窗口',
-    value: `${rules.value.advanceDays || 1} 天`,
-    note: rules.value.advanceDaysLabel || '仅可预约今日及明日',
+    value: `${advanceDays.value} 天`,
+    note: advanceDaysLabel.value,
   },
   {
     label: '未签到自动释放',
-    value: `${rules.value.checkinGraceMinutes || 15} 分钟`,
+    value: `${checkinGraceMinutes.value} 分钟`,
     note: '定时任务按分钟级扫描',
   },
   {
     label: '爽约停权',
-    value: `${rules.value.noShowLimit || 3} 次 / ${rules.value.suspensionDays || 7} 天`,
-    note: rules.value.suspensionLabel || '近 30 天累计 3 次停权 7 天',
+    value: `${noShowLimit.value} 次 / ${suspensionDays.value} 天`,
+    note: `近 ${noShowWindowDays.value} 天累计 ${noShowLimit.value} 次爽约停权 ${suspensionDays.value} 天`,
   },
 ]);
 
