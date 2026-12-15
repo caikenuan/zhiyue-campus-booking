@@ -1,3 +1,9 @@
+/**
+ * pages/bookings/bookings.js —— “我的预约”列表页：按状态分 Tab 展示预约，支持取消、改签、申诉入口。
+ * 关系：调 GET /bookings/mine（多状态 Tab 并行请求后合并倒序）；点卡片进 detail，取消走 POST /bookings/:id/cancel。
+ * Tab 与 bookings.status 映射见 TABS：ALL 全部；PENDING 含 PENDING_APPROVAL；DONE 含 CHECKED_IN/COMPLETED；
+ *   CANCELLED 含 CANCELLED/REJECTED；EXPIRED 对应 RELEASED。
+ */
 const { get, post, showError } = require('../../utils/request');
 const { ensureLogin, decorateBooking } = require('../../utils/util');
 const { venueImage } = require('../../utils/venueImages');
@@ -14,6 +20,12 @@ function toDate(text) {
   return new Date(String(text).replace(' ', 'T'));
 }
 
+// 【输入】booking：后端返回的一条预约（含 status、startAt、endAt、seatCode、rescheduleCount 等）。
+// 【输出】补上显示字段（状态中文、时间文本、座位文本、图片）和四个按钮开关
+//         （canCheckin 签到、canCancel 取消、canReschedule 改签、canAppeal 申诉）。
+// 【逻辑】PENDING 可签到/取消；改签还需改签次数 <1 且距开始 >1 小时；RELEASED（超时释放）可申诉。
+// 【边界】旧整场预约没有座位号（seatCode 为空）显示“整场预约”。
+// 【参数扰动】改按钮规则这里只是显示，真正校验在后端；改签阈值要和 detail.js 保持一致。
 function decorateItem(booking) {
   const decorated = decorateBooking(booking);
   const startMs = toDate(booking.startAt).getTime();
@@ -63,6 +75,13 @@ Page({
     this.loadBookings();
   },
 
+  // 【输入】无（用当前选中的 Tab data.status）。
+  // 【输出】Promise；更新页面列表 data.items。
+  // 【逻辑】按 TABS 映射：一个 Tab 对应一个或多个 bookings.status；多个状态就并行调
+  //         GET /bookings/mine?status=xxx -> 合并 -> 按开始时间倒序 -> decorateItem() 补按钮。
+  // 【边界】某个 Tab 没有数据时显示空态；接口失败写 errorText 并 showError。
+  // 【参数扰动】新增预约状态 -> 数据库 bookings.status ENUM + 本文件 TABS +
+  //         utils/util.js 的 STATUS_LABELS/CLASSES + 后端状态流转逻辑。
   loadBookings() {
     const that = this;
     const tab = TABS.find(function (item) {
@@ -116,6 +135,10 @@ Page({
     wx.navigateTo({ url: '/pages/credit/credit?section=appeals' });
   },
 
+  // 【输入】data-id：要取消的预约 id。
+  // 【输出】无返回值；成功后刷新当前 Tab 列表。
+  // 【逻辑】弹窗确认 -> POST /bookings/:id/cancel，与详情页的取消是同一个后端接口。
+  // 【边界】点“取消”关闭弹窗不请求；后端拒绝时 showError 提示。
   cancelBooking(event) {
     const id = event.currentTarget.dataset.id;
     const that = this;

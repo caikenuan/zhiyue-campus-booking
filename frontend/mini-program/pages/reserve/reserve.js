@@ -1,3 +1,7 @@
+/**
+ * pages/reserve/reserve.js —— 场地列表页：展示全部场地并支持按类型筛选。
+ * 关系：GET /resources 拉数据，点卡片跳 venue 详情或 booking 预约页。
+ */
 const { get, showError } = require('../../utils/request');
 const { ensureLogin, today, typeLabel } = require('../../utils/util');
 const { withVenueImages } = require('../../utils/venueImages');
@@ -41,6 +45,9 @@ Page({
     });
   },
 
+  // 【输入】无；【输出】Promise，更新 resources/types/filtered。
+  // 【逻辑】GET /resources 拉全部场地 -> 补类型名和图片 -> 生成筛选项 -> 按当前类型过滤。
+  // 【边界】无场地时 filtered 为空；接口失败 showError。
   loadResources() {
     const that = this;
     this.setData({ loading: true });
@@ -64,6 +71,8 @@ Page({
       });
   },
 
+  // 【输入】items 全部场地、activeType 当前类型；【输出】无，更新 filtered。
+  // 逻辑与首页 index.js 的 applyFilter() 相同，空类型表示全部。
   applyFilter(items, activeType) {
     const filtered = activeType
       ? items.filter(function (item) { return item.type === activeType; })

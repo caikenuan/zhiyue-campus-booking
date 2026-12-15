@@ -1,3 +1,8 @@
+/**
+ * pages/profile/profile.js —— “我的”页：展示个人信息、信用分，提供消息通知、API 地址设置和退出登录。
+ * 关系：GET /credit/me 读信用分；通知由 GET /bookings/mine 和 GET /credit/appeals 的真实数据生成；
+ *   API 地址读写 utils/config.js；退出登录清 token/user 后回登录页。
+ */
 const { get, showError } = require('../../utils/request');
 const { ensureLogin } = require('../../utils/util');
 const { getApiBase, setApiBase, DEFAULT_API_BASE } = require('../../utils/config');
@@ -39,21 +44,24 @@ Page({
     this.loadScore();
   },
 
+  // 【输入】无；【输出】无，更新页面上的信用分 score。
+  // 调 GET /credit/me 读取 users.credit_score；失败静默忽略，不影响其他功能。
   loadScore() {
     const that = this;
     get('/credit/me')
       .then(function (data) {
         that.setData({ score: data.user.creditScore });
       })
-      .catch(function () {
-        // 信用分加载失败不影响个人页其他功能
-      });
+      .catch(function () {});
   },
 
   onApiInput(event) {
     this.setData({ apiBase: event.detail.value });
   },
 
+  // 【输入】输入框里的 API 地址；【输出】无。检查 http(s):// 开头，去掉末尾斜杠后调用
+  // utils/config.js 的 setApiBase() 保存，用于答辩时在本地后端和阿里云后端之间切换。
+  // 【参数扰动】默认地址改 utils/config.js 的 DEFAULT_API_BASE；清除覆盖改本页 resetApiBase()。
   saveApiBase() {
     const value = this.data.apiBase.trim();
     if (!/^https?:\/\//.test(value)) {
@@ -70,6 +78,7 @@ Page({
     wx.showToast({ title: '已恢复默认', icon: 'success' });
   },
 
+  // 【输入】无；【输出】无。弹窗确认后清除 token、user 缓存并回到登录页。
   logout() {
     wx.showModal({
       title: '退出登录',
@@ -117,7 +126,6 @@ Page({
     });
   },
 
-  // 消息通知由真实的预约与申诉数据生成，不引入假数据。
   openNotices() {
     this.setData({ noticeVisible: true, noticesLoading: true });
     this.loadNotices();
@@ -127,6 +135,13 @@ Page({
     this.setData({ noticeVisible: false });
   },
 
+  // 【输入】无；【输出】无，更新通知列表 data.notices。
+  // 【逻辑】并行调 GET /bookings/mine 和 GET /credit/appeals，由真实数据生成通知：
+  //         PENDING -> 待签到提醒；PENDING_APPROVAL -> 待审批；RELEASED -> 超时释放可申诉；
+  //         申诉记录 -> 处理中/已通过/已驳回。按时间倒序最多取 20 条。
+  // 【边界】接口失败 showError 并清空通知，不造假数据。
+  // 【参数扰动】新增通知规则 -> 本函数按 bookings.status / appeals.status 分支；
+  //         改通知文案/条数 -> 本函数及 loadNotices() 末尾 slice(0, 20)。
   loadNotices() {
     const that = this;
     Promise.all([

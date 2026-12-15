@@ -1,8 +1,19 @@
+/**
+ * pages/booking/booking.js —— 预约/改签页：选日期、开始时间、时长和座位，确认后提交预约。
+ * 流程：先拿空闲段 -> 生成开始时间/时长选项 -> 必要时进 seat 选座回传 -> submit() 调接口下单或改签。
+ * 关系：从 venue/ai/index 进入新建（POST /bookings），从 detail/bookings 进入改签（POST /bookings/:id/reschedule）。
+ * 时长规则在本文件 STEP_MINUTES/MAX_MINUTES/DEFAULT_MINUTES 和后端 services/booking.js。
+ */
 const app = getApp();
 const { get, post, showError } = require('../../utils/request');
 const { ensureLogin, today, tomorrow, dateLabel, typeLabel } = require('../../utils/util');
 const { venueImage } = require('../../utils/venueImages');
 
+// 预约时长规则：最小步长 30 分钟，单笔最长 240 分钟（4 小时），默认 120 分钟（2 小时）。
+// 【参数扰动】改时长规则要改三处：
+//   1) 本文件这三个常量，以及 rebuildDurations() 里的默认时长选择；
+//   2) 后端 backend/src/services/booking.js 的时长校验；
+//   3) 数据库表 bookings 的 start_at/end_at 字段，以及记录时段槽位的 booking_slots、seat_slots 表。
 const STEP_MINUTES = 30;
 const MAX_MINUTES = 240;
 const DEFAULT_MINUTES = 120;
@@ -58,6 +69,10 @@ Page({
     submitting: false,
   },
 
+  // 【输入】页面参数 options：mode（create 新建 / reschedule 改签）、resourceId 或 bookingId、date、起止时间。
+  // 【输出】无返回值，初始化页面数据并加载场地和空闲时段。
+  // 【逻辑】mode=reschedule 走改签加载原预约；否则按新建加载场地和可用时段，并弹一次预约须知。
+  // 【边界】mode 不是 reschedule 时一律当新建；segmentStart/segmentEnd 没传时按默认时长处理。
   onLoad(options) {
     if (!ensureLogin()) return;
     const mode = options.mode === 'reschedule' ? 'reschedule' : 'create';
@@ -98,6 +113,10 @@ Page({
     });
   },
 
+  // 【输入】bookingId（要改签的原预约 id）。
+  // 【输出】Promise；成功后回填场地、日期、座位并加载可用时段。
+  // 【逻辑】GET /bookings/:id 拿原预约 -> 尽量默认选回原来的开始时间和时长，供用户修改。
+  // 【边界】旧整场预约没有 seatId，座位保持空；查询失败 showError 提示。
   loadRescheduleBooking(bookingId) {
     const that = this;
     this.setData({ loading: true });
@@ -158,6 +177,15 @@ Page({
       });
   },
 
+  // 【输入】dateText（日期 YYYY-MM-DD）、preferredStart（预选开始时间，可不传）、
+  //         preferredMinutes（预选时长，改签/从详情进入时带）。
+  // 【输出】Promise；成功后更新 segments（空闲段）、startOptions（可选开始时间）、startIndex、seatRequired。
+  // 【逻辑】调 GET /resources/:id/availability 拿空闲段 -> 每 30 分钟切一个可选开始时间，
+  //         并记下该开始时间最多能约多久（不超出空闲段、不超过 4 小时）。
+  // 【边界】当天没有空闲段时 startOptions 为空，不能提交；预选时间找不到就选第一项；
+  //         seatCount=0 的场地不需要选座（seatRequired=false）。
+  // 【参数扰动】空闲时段计算在后端 services/availability.js（涉及表 maintenance_windows、bookings、
+  //         booking_slots、seat_slots）；前端可选时间逻辑在本函数。
   loadAvailability(dateText, preferredStart, preferredMinutes) {
     const that = this;
     this.setData({ loading: true, date: dateText, segments: [] });
@@ -218,6 +246,12 @@ Page({
       });
   },
 
+  // 【输入】startIndex（开始时间下标）、preferredMinutes（预选时长，可不传）。
+  // 【输出】无返回值；更新 durationOptions（时长选项）和 durationIndex（选中时长），并刷新确认卡片。
+  // 【逻辑】从 30 分钟起按 30 分钟递增，最多到该开始时间所在空闲段剩余时长或 240 分钟；
+  //         默认选 2 小时，不够 2 小时就选最大可选时长。
+  // 【边界】离闭馆越近可选时长越少（如只剩 30 分钟就只能选 30 分钟）；没有开始时间时清空选项。
+  // 【参数扰动】改默认/最长时长 -> DEFAULT_MINUTES/MAX_MINUTES + 后端 services/booking.js 校验。
   rebuildDurations(startIndex, preferredMinutes) {
     const start = this.data.startOptions[startIndex];
     if (!start) {
@@ -248,6 +282,9 @@ Page({
     this.updateConfirm(startIndex, durationIndex);
   },
 
+  // 【输入】startIndex（开始时间下标）、durationIndex（时长下标）。
+  // 【输出】无返回值；把日期、时间、座位汇总成确认卡片数据 confirm 和 summary。
+  // 【边界】没选座位时按场景显示“未选择 / 无需选座 / 整场预约（无固定座位）”。
   updateConfirm(startIndex, durationIndex) {
     const start = this.data.startOptions[startIndex];
     const duration = this.data.durationOptions[durationIndex];
@@ -306,6 +343,11 @@ Page({
     return { start: start, duration: duration };
   },
 
+  // 【输入】无（读当前选中的时间）。
+  // 【输出】无返回值；跳到 pages/seat/seat 选座，选好通过 eventChannel 的 seatSelected 事件传回。
+  // 【逻辑】把场地、日期、开始/结束时间带给选座页；选座页可能同时改时间，回传后由 applySeatSelection() 同步。
+  // 【边界】还没选时间时提示先选时间；改签只允许改时间不允许换座，直接提示并返回。
+  // 【参数扰动】选座页地址与事件名 seatSelected 需与 pages/seat/seat.js 的 confirm() 保持一致。
   chooseSeat() {
     const selected = this.currentSelection();
     if (!selected) {
@@ -332,7 +374,11 @@ Page({
     });
   },
 
-  // 选座页可能同时调整了日期/时间，这里把结果同步回确认页。
+  // 【输入】payload：选座页回传的 { seat 座位, date 日期, startAt 开始, endAt 结束 }。
+  // 【输出】无返回值；把选中的座位和可能变化的时间同步回预约页。
+  // 【逻辑】日期或开始时间变了 -> 重新拉可用时段并恢复座位；只有时长变了 -> 重建时长选项；
+  //         都没变 -> 直接更新确认卡片。
+  // 【边界】同时兼容直接传 seat 对象的旧写法。
   applySeatSelection(payload) {
     const that = this;
     const seat = payload && payload.seat ? payload.seat : payload;
@@ -383,6 +429,14 @@ Page({
 
   noop() {},
 
+  // 【输入】页面当前选中的开始时间、时长和座位（data 里）。
+  // 【输出】无返回值；成功后提示并跳预约详情（改签则返回上一页并刷新详情）。
+  // 【逻辑】新建调 POST /bookings（传 resourceId、startAt、endAt、seatId）；
+  //         改签调 POST /bookings/:id/reschedule（只传 startAt、endAt）。
+  // 【边界】submitting 防连点；新建且有座位但没选座时，提示并自动打开选座页；
+  //         座位/时段被别人先占，后端返回 409，这里 showError 展示后端提示。
+  // 【参数扰动】比如新增“备注”字段：本函数 payload、后端 routes/bookings.js 校验、
+  //         bookings 表加列（database/schema.sql + 迁移脚本）三处都要改。
   submit() {
     if (this.data.submitting) return;
     const selected = this.currentSelection();

@@ -1,6 +1,15 @@
+/**
+ * pages/seat/seat.js —— 选座页：展示某时段场地座位和占用状态，供用户选座。
+ * 流程：GET /resources/:id/availability 求可选时间 -> GET /resources/:id/seats 查座位占用；
+ *   从 booking 进入时用 eventChannel 回传所选座位（seatSelected），直接进入则在本页下单。
+ * 调整说明：AI 原先按场地类型生成多套布局，现在统一改为普通版按排展示（buildView）；
+ *   后端仍返回兼容字段，但不再使用废弃的 seats.shape 字段。
+ */
 const { get, post, showError } = require('../../utils/request');
 const { ensureLogin, today, tomorrow, typeLabel } = require('../../utils/util');
 
+// 选座页时间步长 30 分钟、默认时长 60 分钟。
+// 【参数扰动】改步长/默认时长 -> 本文件这两个常量，并同步 booking.js 和后端 services/booking.js。
 const STEP_MINUTES = 30;
 const DEFAULT_MINUTES = 60;
 
@@ -53,34 +62,10 @@ function rowsFromSeats(seats) {
   return order.map(function (key) { return map[key]; });
 }
 
-function sectionsByArea(seats) {
-  const areas = [];
-  const map = {};
-  sortSeats(seats).forEach(function (seat) {
-    const area = seat.area || '普通区';
-    if (!map[area]) {
-      map[area] = [];
-      areas.push(area);
-    }
-    map[area].push(seat);
-  });
-  return areas.map(function (area) {
-    return { area: area, rows: rowsFromSeats(map[area]) };
-  });
-}
-
-function statusText(status) {
-  if (status === 'OCCUPIED') return '已被预约';
-  if (status === 'DISABLED') return '停用维护';
-  return '可预约';
-}
-
-function statusClass(status) {
-  if (status === 'OCCUPIED') return 'status-occupied';
-  if (status === 'DISABLED') return 'status-disabled';
-  return 'status-free';
-}
-
+// 【输入】segments：available 接口返回的空闲段 [{ start, end }]。
+// 【输出】开始时间选项数组 [{ value:完整时间, label:HH:mm, startMs, segmentEnd }]，最多 60 个。
+// 【逻辑】每个空闲段按 30 分钟步长切出可选开始时间，不超出段尾。
+// 【边界】没有空闲段时返回空数组；段很短时至少能切出开头一个时间。
 function buildStartOptions(segments) {
   const options = [];
   (segments || []).forEach(function (segment) {
@@ -105,74 +90,15 @@ function buildStartOptions(segments) {
   return options;
 }
 
-function buildView(layoutType, seats, rows) {
-  const view = {
-    seminarTop: [],
-    seminarBottom: [],
-    studySections: [],
-    activitySections: [],
-    activityRooms: [],
-    rooms: [],
-    courtRows: [],
-    genericRows: [],
+// 【输入】seats：后端返回的座位数组，每项含 id/code/area/row/col/status。
+// 【输出】{ plainRows: [{ index: 排号, seats: 这一排的座位 }] }，WXML 按 plainRows 渲染。
+// 【逻辑】调用 rowsFromSeats() 先按 row 再按 col 排序后分行。
+// 【AI 调整处】原 AI 按场地类型做了研讨室桌、自习桌、琴房、球场等多套布局，太复杂；
+//   按需求改成普通版：所有场地统一按排展示座位格。
+function buildView(seats) {
+  return {
+    plainRows: rowsFromSeats(seats),
   };
-  if (!seats.length) return view;
-
-  if (layoutType === 'SEMINAR') {
-    const allRows = rowsFromSeats(seats);
-    const half = Math.ceil(allRows.length / 2);
-    view.seminarTop = allRows.slice(0, half);
-    view.seminarBottom = allRows.slice(half);
-    return view;
-  }
-
-  if (layoutType === 'STUDY') {
-    view.studySections = sectionsByArea(seats);
-    return view;
-  }
-
-  if (layoutType === 'PIANO') {
-    view.rooms = sortSeats(seats).map(function (seat) {
-      return Object.assign({}, seat, {
-        kind: 'piano',
-        statusText: statusText(seat.status),
-        statusClass: statusClass(seat.status),
-      });
-    });
-    return view;
-  }
-
-  if (layoutType === 'ACTIVITY') {
-    const rooms = seats.filter(function (seat) { return seat.shape === 'ROOM'; });
-    const chairs = seats.filter(function (seat) { return seat.shape !== 'ROOM'; });
-    view.activityRooms = sortSeats(rooms).map(function (seat) {
-      return Object.assign({}, seat, {
-        kind: 'activity',
-        statusText: statusText(seat.status),
-        statusClass: statusClass(seat.status),
-      });
-    });
-    view.activitySections = sectionsByArea(chairs);
-    return view;
-  }
-
-  if (layoutType === 'SPORTS') {
-    view.courtRows = rowsFromSeats(seats).map(function (row) {
-      return {
-        index: row.index,
-        seats: row.seats.map(function (seat) {
-          return Object.assign({}, seat, {
-            statusText: statusText(seat.status),
-            statusClass: statusClass(seat.status),
-          });
-        }),
-      };
-    });
-    return view;
-  }
-
-  view.genericRows = rowsFromSeats(seats);
-  return view;
 }
 
 Page({
@@ -198,14 +124,7 @@ Page({
     seatCount: 0,
     availableCount: 0,
     view: {
-      seminarTop: [],
-      seminarBottom: [],
-      studySections: [],
-      activitySections: [],
-      activityRooms: [],
-      rooms: [],
-      courtRows: [],
-      genericRows: [],
+      plainRows: [],
     },
     loading: true,
     loadError: '',
@@ -215,6 +134,9 @@ Page({
     submitting: false,
   },
 
+  // 【输入】页面参数 options：resourceId、date、startAt、endAt、return（1 返回预约页 / 0 直接下单）。
+  // 【输出】无返回值；初始化日期和时长后调用 refreshAll() 加载空闲时间和座位。
+  // 【边界】时间没传或算出的时长不足 30 分钟时用默认 60 分钟；超过 240 分钟按 240 分钟算。
   onLoad(options) {
     if (!ensureLogin()) return;
     const startAt = decodeURIComponent(options.startAt || '');
@@ -253,6 +175,8 @@ Page({
     });
   },
 
+  // 统一刷新入口：先拉空闲时段（loadAvailability），算好当前起止时间（applyStartTime），
+  // 再拉这个时段的座位占用（loadSeats）；失败时写 loadError，页面可点重试。
   refreshAll() {
     const that = this;
     this.setData({ loading: true, loadError: '' });
@@ -270,6 +194,9 @@ Page({
       });
   },
 
+  // 【输入】dateText（日期）。
+  // 【输出】Promise，返回开始时间选项；同时更新顶部可选时间 startOptions。
+  // 【逻辑】调 GET /resources/:id/availability，再用 buildStartOptions() 切成时间选项。
   loadAvailability(dateText) {
     const that = this;
     return get('/resources/' + this.data.resourceId + '/availability', { date: dateText })
@@ -283,7 +210,10 @@ Page({
       });
   },
 
-  // 根据当前开始时间选项计算 startAt/endAt；时长不变，超出空闲段时截断。
+  // 【输入】resetIndex：true 表示优先匹配页面带来的开始时间，否则沿用当前下标。
+  // 【输出】无返回值；算出当前 startAt（开始）和 endAt（结束）。
+  // 【逻辑】保持已选时长；如果结束时间超出这个空闲段，就截断到段尾。
+  // 【边界】当天没有空闲时段时不改时间，提示“当天已无空闲时段”。
   applyStartTime(resetIndex) {
     const options = this.data.startOptions;
     if (!options.length) {
@@ -327,6 +257,12 @@ Page({
     }, 150);
   },
 
+  // 【输入】无（用页面里的 resourceId、date、startAt、endAt）。
+  // 【输出】Promise；成功后用 applySeatData() 更新座位列表。
+  // 【逻辑】调 GET /resources/:id/seats，后端查 seat_slots + bookings 状态，
+  //         给每个座位算出 AVAILABLE（可选）/ OCCUPIED（已占）/ DISABLED（停用）。
+  // 【参数扰动】占用判定在 backend/src/services/seats.js 的 getSeatsForResource()+mapSeat()，
+  //         涉及表 seats（座位）、seat_slots（座位时段）、bookings（预约）。
   loadSeats() {
     const that = this;
     if (!this.data.startAt || !this.data.endAt) {
@@ -346,6 +282,12 @@ Page({
       });
   },
 
+  // 【输入】data：seats 接口返回（含 resourceName、layout、areas、seats、seatCount、availableCount）。
+  // 【输出】无返回值；写入页面座位数据并生成普通版按排视图 view。
+  // 【逻辑】把座位数组交给 buildView() 分行；计算可选座位数。
+  // 【边界】重新拉取后，如果原来选中的座位变成 OCCUPIED 或 DISABLED，就清空已选座位。
+  // 【参数扰动】座位字段改这里+后端：表 seats 的 seat_code/area/row_index/col_index/status；
+  //         后端 services/seats.js 的 getSeatsForResource()/mapSeat()；前端本函数和 buildView()/rowsFromSeats()。
   applySeatData(data) {
     const seats = (data.seats || []).map(function (seat) {
       return Object.assign({}, seat);
@@ -377,7 +319,7 @@ Page({
       availableCount: typeof data.availableCount === 'number'
         ? data.availableCount
         : seats.filter(function (seat) { return seat.status === 'AVAILABLE'; }).length,
-      view: buildView(layoutType, seats, rows),
+      view: buildView(seats),
       selectedSeat: stillFree,
       selectedId: stillFree ? stillFree.id : null,
       loading: false,
@@ -385,6 +327,7 @@ Page({
     });
   },
 
+  // 切日期：清空已选座位，重新拉可用时段和座位；重复点同一天直接返回。
   setDate(event) {
     const dateText = event.currentTarget.dataset.date;
     if (!dateText || dateText === this.data.date) return;
@@ -414,6 +357,7 @@ Page({
       });
   },
 
+  // 切开始时间：清空已选座位，重算结束时间并重新查座位占用。
   setStart(event) {
     const index = Number(event.currentTarget.dataset.index);
     if (index === this.data.startIndex) return;
@@ -427,6 +371,10 @@ Page({
       });
   },
 
+  // 【输入】点击座位事件上的 data-id、data-status、data-code。
+  // 【输出】无返回值；更新 selectedSeat / selectedId。
+  // 【逻辑】AVAILABLE 的座位点一下选中，再点一下取消；OCCUPIED 提示已被预约，DISABLED 提示停用维护中。
+  // 【边界】页面数据里找不到该座位 id 时直接忽略，不报错。
   toggleSeat(event) {
     const dataset = event.currentTarget.dataset;
     const id = Number(dataset.id);
@@ -450,6 +398,11 @@ Page({
     this.setData({ selectedSeat: seat, selectedId: id });
   },
 
+  // 【输入】无（读页面上选中的座位和时间）。
+  // 【输出】无返回值；从预约页进入时回传事件后返回上一页；直接进入时在本页提交预约。
+  // 【逻辑】returnMode=true：通过 eventChannel 发 seatSelected 事件，把 { seat, date, startAt, endAt }
+  //         回传给 booking.js（事件通道不可用时降级写本地缓存 zhiyue_selected_seat）。
+  // 【边界】没选座位时提示；submitting 防连点。
   confirm() {
     if (this.data.submitting) return;
     if (!this.data.selectedSeat) {
@@ -475,6 +428,10 @@ Page({
     this.submitBooking();
   },
 
+  // 【输入】页面里的 resourceId、startAt、endAt、selectedSeat。
+  // 【输出】无返回值；成功后跳“我的预约”。
+  // 【逻辑】调 POST /bookings { resourceId, startAt, endAt, seatId } 下单。
+  // 【边界】如果座位刚被别人抢走，后端返回 409，这里提示并重新 loadSeats() 刷新真实占用。
   submitBooking() {
     const that = this;
     this.setData({ submitting: true });

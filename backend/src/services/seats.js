@@ -24,8 +24,6 @@ function mapSeat(row, occupiedSeatIds, wholeResourceBooked) {
     row: Number(row.row_index),
     col: Number(row.col_index),
     status,
-    // CHAIR 座椅 / DESK 学习桌位 / ROOM 独立房间 / COURT 独立球场
-    shape: row.shape || 'CHAIR',
   };
 }
 
@@ -64,7 +62,7 @@ export async function getSeatsForResource(resourceId, { date, startAt, endAt } =
   }
 
   const [seatRows] = await pool.query(
-    `SELECT id, seat_code, area, row_index, col_index, status, shape
+    `SELECT id, seat_code, area, row_index, col_index, status
        FROM seats
       WHERE resource_id = ?
       ORDER BY row_index, col_index, id`,

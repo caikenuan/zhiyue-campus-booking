@@ -1,6 +1,7 @@
 import app from './app.js';
 import { config } from './config.js';
 import { pingDatabase, pool } from './db.js';
+import { runMigrations } from './db-migrate.js';
 import { startScheduler, stopScheduler } from './services/scheduler.js';
 
 const server = app.listen(config.port, async () => {
@@ -8,6 +9,12 @@ const server = app.listen(config.port, async () => {
   try {
     await pingDatabase();
     console.log(`数据库连接成功：${config.db.host}:${config.db.port}/${config.db.database}\n`);
+    // 旧库启动时自动补齐遗漏的迁移（如 seats.shape），避免新代码查旧表报 500
+    try {
+      await runMigrations();
+    } catch (error) {
+      console.error(`[migrate] 自动迁移失败：${error.message}`);
+    }
     startScheduler();
   } catch (error) {
     console.error('\n[警告] 数据库连接失败，请先启动 MySQL 并执行 npm run db:init');

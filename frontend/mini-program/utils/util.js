@@ -1,3 +1,8 @@
+/**
+ * utils/util.js —— 前端通用工具，被各页面引入。
+ * 实现：状态/场地类型中文映射、日期格式化、预约展示字段补充、登录校验。
+ * 注意：STATUS_LABELS/TYPE_LABELS 的键需与后端 bookings.status、resources.type 枚举一致。
+ */
 const STATUS_LABELS = {
   PENDING: '待签到',
   CHECKED_IN: '已签到',
@@ -67,6 +72,9 @@ function typeLabel(type) {
   return TYPE_LABELS[type] || type;
 }
 
+// 【输入】booking：后端返回的预约对象；【输出】原对象浅拷贝，加 statusLabel（状态中文）、
+// statusClass（颜色样式）、startText/endText（起止时间文本），WXML 直接用这些字段显示。
+// 【边界】未知状态直接显示英文原值；结束时间缺失时 endText 为空字符串。
 function decorateBooking(booking) {
   return Object.assign({}, booking, {
     statusLabel: statusLabel(booking.status),
@@ -76,6 +84,8 @@ function decorateBooking(booking) {
   });
 }
 
+// 【输入】无；【输出】true 已登录 / false 未登录。
+// 【逻辑】本地没有 token 就跳登录页并返回 false，避免未登录时各页面请求都报 401。
 function ensureLogin() {
   const token = wx.getStorageSync('token');
   if (!token) {

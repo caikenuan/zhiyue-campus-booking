@@ -1,9 +1,17 @@
+/**
+ * pages/index/index.js —— 首页：展示用户信息、场地列表（可按类型筛选）和快捷入口。
+ * 关系：onShow 调 GET /resources 拉场地，点卡片跳 venue 详情或 booking 预约页。
+ */
 const { get, showError } = require('../../utils/request');
 const { ensureLogin, today, typeLabel } = require('../../utils/util');
 const { withVenueImages } = require('../../utils/venueImages');
 
 const TYPE_ORDER = ['SEMINAR', 'STUDY', 'PIANO', 'ACTIVITY', 'SPORTS'];
 
+// 【输入】items：场地列表（来自 GET /resources，每项有 type/typeLabel）。
+// 【输出】筛选项数组 [{ value 类型值, label 中文名 }]，第一项固定是“全部”。
+// 【逻辑】按 TYPE_ORDER 固定顺序生成，数据库里新增的未知类型追加到末尾。
+// 【边界】列表为空时只剩“全部”；【参数扰动】新增场地类型 -> utils/util.js TYPE_LABELS + 本页 TYPE_ORDER。
 function buildTypes(items) {
   const labels = {};
   (items || []).forEach(function (item) {
@@ -51,6 +59,10 @@ Page({
     });
   },
 
+  // 【输入】无；【输出】Promise（下拉刷新收尾用），更新 resources/types/filtered。
+  // 【逻辑】调 GET /resources 拿全部场地 -> 补类型中文名和封面图（venueImages）-> buildTypes() 生成筛选项
+  //         -> applyFilter() 按当前选中类型过滤。
+  // 【边界】没有场地时 filtered 为空数组，页面显示空态；接口失败 showError。
   loadResources() {
     const that = this;
     this.setData({ loading: true });
@@ -74,6 +86,8 @@ Page({
       });
   },
 
+  // 【输入】items 全部场地、activeType 当前类型（空字符串表示全部）；
+  // 【输出】无，更新 filtered 列表；【边界】类型为空不过滤，返回全部。
   applyFilter(items, activeType) {
     const filtered = activeType
       ? items.filter(function (item) { return item.type === activeType; })

@@ -12,43 +12,6 @@
   </view>
 </template>
 
-<!-- 琴房 / 活动室整间卡片 -->
-<template name="roomCard">
-  <view
-    class="room-card {{selectedId === room.id ? 'room-selected' : room.status === 'AVAILABLE' ? 'room-free' : room.status === 'OCCUPIED' ? 'room-occupied' : 'room-disabled'}}"
-    bindtap="toggleSeat"
-    data-id="{{room.id}}"
-    data-status="{{room.status}}"
-    data-code="{{room.code}}"
-  >
-    <view class="room-visual {{room.kind === 'piano' ? 'room-piano' : 'room-activity'}}">
-      <view wx:if="{{room.kind === 'piano'}}" class="piano-keys"></view>
-      <view wx:else class="activity-floor"></view>
-    </view>
-    <view class="room-code">{{room.code}}</view>
-    <view class="room-area">{{room.area}}</view>
-    <view class="room-status">{{room.statusText}}</view>
-  </view>
-</template>
-
-<!-- 球场卡片 -->
-<template name="courtCard">
-  <view
-    class="court-card {{selectedId === court.id ? 'court-selected' : court.status === 'AVAILABLE' ? 'court-free' : court.status === 'OCCUPIED' ? 'court-occupied' : 'court-disabled'}}"
-    bindtap="toggleSeat"
-    data-id="{{court.id}}"
-    data-status="{{court.status}}"
-    data-code="{{court.code}}"
-  >
-    <view class="court-graphic">
-      <view class="court-line-middle"></view>
-      <view class="court-net"></view>
-    </view>
-    <view class="court-code">{{court.code}}</view>
-    <view class="court-status">{{court.statusText}}</view>
-  </view>
-</template>
-
 <view class="page seat-page">
   <view class="card seat-head">
     <view class="between">
@@ -120,110 +83,15 @@
       {{returnMode ? '该场地暂未配置座位，可返回直接提交预约' : '该场地暂未配置座位'}}
     </view>
 
-    <!-- 研讨室：座位围绕讨论桌 -->
-    <block wx:elif="{{layoutType === 'SEMINAR'}}">
-      <view class="seminar-plan">
-        <view class="seminar-front">
-          <view class="seminar-screen"></view>
-          <view class="seminar-front-label">前方 · 投影幕</view>
-        </view>
-        <view wx:for="{{view.seminarTop}}" wx:key="index" wx:for-item="row" class="seminar-row">
-          <block wx:for="{{row.seats}}" wx:for-item="seat" wx:key="id">
-            <template is="seatCell" data="{{seat: seat, selectedId: selectedId}}" />
-          </block>
-        </view>
-        <view class="seminar-table">
-          <view class="seminar-table-shape">讨论桌</view>
-          <view wx:if="{{areas.length > 0}}" class="seminar-areas">
-            <text wx:for="{{areas}}" wx:key="*this" class="area-tag">{{item}}</text>
-          </view>
-        </view>
-        <view wx:for="{{view.seminarBottom}}" wx:key="index" wx:for-item="row" class="seminar-row">
-          <block wx:for="{{row.seats}}" wx:for-item="seat" wx:key="id">
-            <template is="seatCell" data="{{seat: seat, selectedId: selectedId}}" />
-          </block>
-        </view>
-        <view class="plan-stage plan-stage-back">入口方向</view>
-      </view>
-    </block>
-
-    <!-- 自习区：按区域分行学习桌 -->
-    <block wx:elif="{{layoutType === 'STUDY'}}">
-      <view class="study-plan">
-        <view wx:for="{{view.studySections}}" wx:key="area" wx:for-item="section" class="area-block">
-          <view class="area-title"><view class="area-dot"></view>{{section.area}}</view>
-          <view class="study-window">学习桌位 · 座位独立编号</view>
-          <view wx:for="{{section.rows}}" wx:key="index" wx:for-item="row" class="desk-row">
-            <view class="desk-label">第 {{row.index}} 排</view>
-            <view class="desk-strip">
-              <view class="desk-board"></view>
-              <view class="desk-seats">
-                <block wx:for="{{row.seats}}" wx:for-item="seat" wx:key="id">
-                  <template is="seatCell" data="{{seat: seat, selectedId: selectedId}}" />
-                </block>
-              </view>
-            </view>
-          </view>
-        </view>
-      </view>
-    </block>
-
-    <!-- 琴房：独立房间卡片 -->
-    <block wx:elif="{{layoutType === 'PIANO'}}">
-      <view class="plan-stage">琴房走廊 · 独立房间</view>
-      <view class="room-grid">
-        <block wx:for="{{view.rooms}}" wx:key="id">
-          <template is="roomCard" data="{{room: item, selectedId: selectedId}}" />
-        </block>
-      </view>
-      <view class="plan-stage plan-stage-back">入口方向</view>
-    </block>
-
-    <!-- 活动室：整间 / 座位两种形态 -->
-    <block wx:elif="{{layoutType === 'ACTIVITY'}}">
-      <view class="activity-stage">
-        <view class="activity-curtain"></view>
-        <view class="activity-stage-text">舞台 · 前方</view>
-      </view>
-      <view wx:if="{{view.activityRooms.length > 0}}" class="room-grid activity-room-grid">
-        <block wx:for="{{view.activityRooms}}" wx:key="id">
-          <template is="roomCard" data="{{room: item, selectedId: selectedId}}" />
-        </block>
-      </view>
-      <view wx:for="{{view.activitySections}}" wx:key="area" wx:for-item="section" class="area-block">
-        <view class="area-title"><view class="area-dot"></view>{{section.area}}</view>
-        <view wx:for="{{section.rows}}" wx:key="index" wx:for-item="row" class="activity-row">
-          <view class="activity-row-label">第 {{row.index}} 排</view>
-          <block wx:for="{{row.seats}}" wx:for-item="seat" wx:key="id">
-            <template is="seatCell" data="{{seat: seat, selectedId: selectedId}}" />
-          </block>
-        </view>
-      </view>
-      <view class="plan-stage plan-stage-back">入口方向</view>
-    </block>
-
-    <!-- 运动场：球场平面 -->
-    <block wx:elif="{{layoutType === 'SPORTS'}}">
-      <view class="sports-plan">
-        <view class="court-legend">体育馆 · 按场地选择</view>
-        <view wx:for="{{view.courtRows}}" wx:key="index" wx:for-item="row" class="court-row">
-          <block wx:for="{{row.seats}}" wx:for-item="court" wx:key="id">
-            <template is="courtCard" data="{{court: court, selectedId: selectedId}}" />
-          </block>
-        </view>
-        <view class="plan-stage plan-stage-back">入口方向</view>
-      </view>
-    </block>
-
-    <!-- 兜底：普通排座 -->
-    <block wx:else>
-      <view wx:for="{{view.genericRows}}" wx:key="index" wx:for-item="row" class="generic-row">
+    <!-- 普通版：所有场地统一按排展示座位 -->
+    <view wx:else>
+      <view wx:for="{{view.plainRows}}" wx:key="index" wx:for-item="row" class="generic-row">
         <view class="generic-row-label">第 {{row.index}} 排</view>
         <block wx:for="{{row.seats}}" wx:for-item="seat" wx:key="id">
           <template is="seatCell" data="{{seat: seat, selectedId: selectedId}}" />
         </block>
       </view>
-    </block>
+    </view>
   </view>
 
   <view class="bottom-bar">
