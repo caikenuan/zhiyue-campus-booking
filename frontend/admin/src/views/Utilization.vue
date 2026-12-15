@@ -62,7 +62,7 @@
     <div class="chart-grid">
       <ChartCard
         title="场地使用率"
-        tip="预约时长 / 开放时长"
+        tip="预约时长 / 开放时长（绿≥60% · 紫≥30% · 蓝<30%）"
         :option="rateOption"
         :has-data="items.length > 0"
         empty-text="所选日期暂无使用率数据"
@@ -87,6 +87,7 @@
             <el-progress
               :percentage="Math.min(100, Number(row.utilizationRate || 0) * 100)"
               :stroke-width="14"
+              :color="row.utilizationRate >= 0.6 ? '#22c55e' : row.utilizationRate >= 0.3 ? '#8b5cf6' : '#2f6fed'"
               :format="() => percent(row.utilizationRate)"
             />
           </template>
@@ -150,24 +151,17 @@ const rateOption = computed(() => {
     },
     series: [{
       type: 'bar',
-      data: rows.map((item) => Number(((Number(item.utilizationRate) || 0) * 100).toFixed(1))),
       barWidth: 18,
       showBackground: true,
       backgroundStyle: { color: '#f1f5fb', borderRadius: [0, 8, 8, 0] },
-      itemStyle: {
-        borderRadius: [0, 8, 8, 0],
-        color: {
-          type: 'linear',
-          x: 0,
-          y: 0,
-          x2: 1,
-          y2: 0,
-          colorStops: [
-            { offset: 0, color: '#6ea8ff' },
-            { offset: 1, color: '#2f6fed' },
-          ],
-        },
-      },
+      data: rows.map((item) => {
+        const rate = Number(item.utilizationRate || 0);
+        const color = rate >= 0.6 ? '#22c55e' : rate >= 0.3 ? '#8b5cf6' : '#2f6fed';
+        return {
+          value: Number((rate * 100).toFixed(1)),
+          itemStyle: { color, borderRadius: [0, 8, 8, 0] },
+        };
+      }),
     }],
   };
 });
