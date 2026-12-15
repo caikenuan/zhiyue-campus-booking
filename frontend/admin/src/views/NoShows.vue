@@ -204,17 +204,17 @@ onMounted(load);
 }
 
 .user-name {
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 600;
-  color: #0f172a;
+  color: #13203a;
 }
 
 .block-card {
   margin-top: 16px;
-  padding: 16px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #fbfcfe;
+  padding: 18px;
+  border: 1px solid #e4ebf5;
+  border-radius: 12px;
+  background: #f8fbff;
 }
 
 .block-head {
@@ -222,9 +222,9 @@ onMounted(load);
 }
 
 .block-title {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
-  color: #0f172a;
+  color: #1a2940;
   margin-bottom: 10px;
 }
 
@@ -235,16 +235,16 @@ onMounted(load);
 }
 
 .credit-num {
-  font-size: 30px;
+  font-size: 34px;
   font-weight: 700;
-  color: #0f172a;
+  color: #13203a;
   font-variant-numeric: tabular-nums;
 }
 
 .rule-line {
   margin-top: 8px;
-  font-size: 14px;
-  color: #334155;
-  line-height: 1.6;
+  font-size: 15.5px;
+  color: #4b5d78;
+  line-height: 1.7;
 }
 </style>

@@ -355,9 +355,9 @@ onMounted(load);
 }
 
 .user-name {
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 600;
-  color: #0f172a;
+  color: #13203a;
 }
 
 .user-tags {
@@ -367,10 +367,10 @@ onMounted(load);
 
 .block-card {
   margin-top: 16px;
-  padding: 16px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #fbfcfe;
+  padding: 18px;
+  border: 1px solid #e4ebf5;
+  border-radius: 12px;
+  background: #f8fbff;
 }
 
 .block-head {
@@ -378,9 +378,9 @@ onMounted(load);
 }
 
 .block-title {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
-  color: #0f172a;
+  color: #1a2940;
   margin-bottom: 10px;
 }
 
@@ -398,27 +398,27 @@ onMounted(load);
 
 .credit-cell {
   background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
+  border: 1px solid #e4ebf5;
+  border-radius: 10px;
   padding: 12px;
   text-align: center;
 }
 
 .credit-value {
-  font-size: 26px;
+  font-size: 30px;
   font-weight: 700;
-  color: #0f172a;
+  color: #13203a;
   font-variant-numeric: tabular-nums;
 }
 
 .credit-value.small {
-  font-size: 14px;
-  line-height: 32px;
+  font-size: 15px;
+  line-height: 36px;
   font-weight: 600;
 }
 
 .credit-tip {
   margin-top: 10px;
-  font-size: 13px;
+  font-size: 14.5px;
 }
 </style>

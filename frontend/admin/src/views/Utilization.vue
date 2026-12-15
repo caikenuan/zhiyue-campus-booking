@@ -111,7 +111,7 @@
 
     <div class="page-card" style="margin-top: 18px">
       <div class="page-header" style="margin-bottom: 10px">
-        <h3 class="page-title" style="font-size: 16px">场地明细</h3>
+        <h3 class="page-title" style="font-size: 20px">场地明细</h3>
         <span class="muted">利用率 = 实际预约分钟 / 开放分钟</span>
       </div>
       <el-table :data="items" size="small" empty-text="暂无统计数据">
@@ -354,12 +354,12 @@ onMounted(load);
 }
 
 .insight-rank {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  background: #eef4fd;
-  color: #3976d9;
-  font-size: 13px;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: #edf4ff;
+  color: #2563eb;
+  font-size: 14px;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -377,17 +377,17 @@ onMounted(load);
   flex: 1;
   min-width: 0;
   margin-right: 10px;
-  font-size: 14px;
-  color: #1f2937;
+  font-size: 15.5px;
+  color: #33475f;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .insight-value {
-  font-size: 14px;
+  font-size: 15.5px;
   font-weight: 600;
-  color: #0f172a;
+  color: #13203a;
   font-variant-numeric: tabular-nums;
 }
 </style>

@@ -15,9 +15,14 @@
 
     <div class="page-card">
       <el-table :data="resources" size="small">
-        <el-table-column prop="id" label="ID" width="60" />
-        <el-table-column prop="name" label="场地名称" min-width="150" />
-        <el-table-column label="图片" width="180">
+        <el-table-column prop="id" label="ID" width="50" />
+        <el-table-column label="场地" min-width="160">
+          <template #default="{ row }">
+            <div class="venue-name">{{ row.name }}</div>
+            <div class="venue-sub">{{ row.building }} {{ row.room }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="图片" width="112">
           <template #default="{ row }">
             <el-image
               v-if="row.imageUrl"
@@ -25,29 +30,28 @@
               :preview-src-list="[row.imageUrl]"
               preview-teleported
               fit="cover"
-              style="width: 148px; height: 96px; border-radius: 8px; border: 1px solid #e5e7eb; background: #f8fafc"
+              style="width: 92px; height: 60px; border-radius: 10px; border: 1px solid #e6eef8; background: #f8fbff"
             />
             <span v-else class="muted">—</span>
           </template>
         </el-table-column>
-        <el-table-column label="类型" width="100">
-          <template #default="{ row }">{{ row.typeLabel }}</template>
+        <el-table-column label="类型 / 容量" width="112">
+          <template #default="{ row }">
+            <el-tag size="small">{{ row.typeLabel }}</el-tag>
+            <div class="venue-sub">{{ row.capacity }} 人</div>
+          </template>
         </el-table-column>
-        <el-table-column label="位置" min-width="140">
-          <template #default="{ row }">{{ row.building }} {{ row.room }}</template>
-        </el-table-column>
-        <el-table-column prop="capacity" label="容量" width="70" />
-        <el-table-column label="开放时间" width="140">
+        <el-table-column label="开放时间" width="118">
           <template #default="{ row }">{{ row.openFrom }} - {{ row.openTo }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="90">
+        <el-table-column label="状态" width="72">
           <template #default="{ row }">
             <el-tag :type="row.status === 'OPEN' ? 'success' : 'info'" size="small">
               {{ row.status === 'OPEN' ? '开放' : '关闭' }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="签到码" width="180">
+        <el-table-column label="签到码" width="136">
           <template #default="{ row }">
             <span v-if="row.checkinCode" class="checkin-code">{{ row.checkinCode }}</span>
             <span v-else class="muted">未设置</span>
@@ -60,7 +64,7 @@
             >签到牌</el-button>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="290" fixed="right">
+        <el-table-column label="操作" width="300" fixed="right">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="openEdit(row)">编辑</el-button>
             <el-button text type="primary" size="small" @click="openLayout(row)">座位布局</el-button>
@@ -611,6 +615,17 @@ onMounted(load);
 </script>
 
 <style scoped>
+.venue-name {
+  font-weight: 600;
+  color: #17243a;
+  line-height: 1.4;
+}
+.venue-sub {
+  margin-top: 3px;
+  color: var(--zy-text-2);
+  font-size: 14.5px;
+  line-height: 1.4;
+}
 .maintenance-form {
   margin-bottom: 8px;
 }
@@ -622,16 +637,16 @@ onMounted(load);
 }
 
 .upload-tip {
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .checkin-code {
   display: inline-block;
   margin-right: 6px;
-  font-family: Consolas, Monaco, monospace;
-  font-size: 14px;
+  font-family: "JetBrains Mono", Consolas, Monaco, monospace;
+  font-size: 15px;
   font-weight: 600;
-  color: #3976d9;
+  color: #2563eb;
 }
 
 .qr-panel {
@@ -643,7 +658,7 @@ onMounted(load);
 }
 
 .qr-resource {
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 600;
 }
 
@@ -653,11 +668,11 @@ onMounted(load);
 }
 
 .qr-code {
-  font-family: Consolas, Monaco, monospace;
-  font-size: 22px;
+  font-family: "JetBrains Mono", Consolas, Monaco, monospace;
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: 2px;
-  color: #3976d9;
+  color: #2563eb;
 }
 
 .layout-tools {

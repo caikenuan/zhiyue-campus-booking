@@ -8,7 +8,7 @@
       <el-button :icon="Refresh" @click="load">刷新</el-button>
     </div>
 
-    <div class="stat-grid">
+    <div class="stat-grid dashboard-stats">
       <div class="stat-card">
         <div class="stat-label">今日预约</div>
         <div class="stat-value">{{ stats.todayBookings }}</div>
@@ -17,17 +17,17 @@
       <div class="stat-card">
         <div class="stat-label">待签到</div>
         <div class="stat-value">{{ stats.pendingCheckin }}</div>
-        <div class="stat-hint">今日开始、仍为待签到的预约</div>
+        <div class="stat-hint">今日开始、尚未签到</div>
       </div>
       <div class="stat-card">
         <div class="stat-label">已签到（今日）</div>
         <div class="stat-value">{{ stats.checkedInToday }}</div>
-        <div class="stat-hint">今日已完成扫码/辅助签到的预约</div>
+        <div class="stat-hint">已完成扫码或辅助签到</div>
       </div>
       <div class="stat-card">
         <div class="stat-label">待审批</div>
         <div class="stat-value">{{ stats.pendingApproval }}</div>
-        <div class="stat-hint">等待管理员审核的预约</div>
+        <div class="stat-hint">等待管理员审核</div>
       </div>
       <div class="stat-card">
         <div class="stat-label">今日超时释放</div>
@@ -37,12 +37,12 @@
       <div class="stat-card">
         <div class="stat-label">开放场地</div>
         <div class="stat-value">{{ stats.activeResources }}</div>
-        <div class="stat-hint">当前状态为开放的场地数</div>
+        <div class="stat-hint">当前开放中的场地</div>
       </div>
       <div class="stat-card">
         <div class="stat-label">停权用户</div>
         <div class="stat-value">{{ stats.suspendedUsers }}</div>
-        <div class="stat-hint">停权截止时间晚于当前时间</div>
+        <div class="stat-hint">停权期内的账号</div>
       </div>
     </div>
 
@@ -72,7 +72,7 @@
 
     <div class="page-card" style="margin-top: 18px">
       <div class="page-header" style="margin-bottom: 8px">
-        <h3 class="page-title" style="font-size: 16px">最近预约</h3>
+        <h3 class="page-title" style="font-size: 20px">最近预约</h3>
         <el-button text type="primary" @click="$router.push('/bookings')">查看全部</el-button>
       </div>
       <el-table :data="recentBookings" size="small" empty-text="暂无预约">
@@ -205,10 +205,23 @@ onMounted(load);
 </script>
 
 <style scoped>
+.dashboard-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 .chart-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-  gap: 14px;
+  gap: 16px;
   margin-top: 18px;
+}
+@media (max-width: 1100px) {
+  .dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .dashboard-stats {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

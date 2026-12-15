@@ -44,7 +44,7 @@
         <el-table-column label="场地" min-width="150">
           <template #default="{ row }">{{ row.resourceName }}<div class="muted">{{ row.building }} {{ row.room }}</div></template>
         </el-table-column>
-        <el-table-column label="座位" width="110">
+        <el-table-column label="座位" width="132">
           <template #default="{ row }">
             <template v-if="row.seatCode">
               <span class="mono">{{ row.seatCode }}</span>
