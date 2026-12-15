@@ -30,7 +30,7 @@
           style="width: 280px; flex: none"
           @change="page = 1"
         />
-        <el-select v-model="limit" style="width: 120px" @change="reload">
+        <el-select v-model="limit" style="width: 152px" @change="reload">
           <el-option label="最近 100 条" :value="100" />
           <el-option label="最近 200 条" :value="200" />
           <el-option label="最近 500 条" :value="500" />
@@ -168,11 +168,12 @@ onMounted(load);
 
 .detail {
   margin: 0;
-  padding: 10px 16px;
-  background: #0f172a;
-  color: #e2e8f0;
-  border-radius: 8px;
-  font-size: 13px;
+  padding: 14px 18px;
+  background: #0f1d36;
+  color: #e2ecfa;
+  border-radius: 10px;
+  font-size: 14.5px;
+  line-height: 1.7;
   overflow: auto;
 }
 </style>

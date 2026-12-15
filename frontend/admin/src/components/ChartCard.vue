@@ -16,11 +16,12 @@ import { BarChart, LineChart, PieChart } from 'echarts/charts';
 import {
   GridComponent,
   LegendComponent,
+  TitleComponent,
   TooltipComponent,
 } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 
-echarts.use([BarChart, LineChart, PieChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
+echarts.use([BarChart, LineChart, PieChart, GridComponent, LegendComponent, TitleComponent, TooltipComponent, CanvasRenderer]);
 
 const props = defineProps({
   title: { type: String, required: true },
@@ -38,7 +39,7 @@ function render() {
   if (!host.value || !props.hasData) return;
   if (!chart) chart = echarts.init(host.value);
   // 统一放大图表内文字，避免坐标轴和标签过小。
-  chart.setOption({ textStyle: { fontSize: 13 }, ...props.option }, true);
+  chart.setOption({ textStyle: { fontSize: 14 }, ...props.option }, true);
   chart.resize();
 }
 

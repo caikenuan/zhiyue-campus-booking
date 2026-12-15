@@ -12,9 +12,9 @@
       type="info"
       :closable="false"
       show-icon
-      title="规则参数以签字确认单为准"
-      description="最小预约粒度 30 分钟；单次最长 4 小时；允许首尾相接；仅可预约今天和明天；开始后 15 分钟未签到自动释放；近 30 天累计 3 次爽约停权 7 天。"
-      style="margin-bottom: 16px"
+      title="当前生效的规则参数（只读）"
+      description="以下参数来自后端规则接口，页面内不可修改；如需调整，请联系管理员修改配置并重启服务。"
+      style="margin-bottom: 18px"
     />
 
     <div class="rule-grid">
@@ -25,13 +25,13 @@
       </div>
     </div>
 
-    <div class="page-card" style="margin-top: 16px">
-      <h3 style="margin-top: 0">补充业务规则</h3>
+    <div class="page-card" style="margin-top: 18px">
+      <h3 class="section-title">补充业务规则</h3>
       <ul class="rule-list">
         <li>禁止跨天预约，预约起止必须在同一自然日内。</li>
         <li>场地维护时段内禁止预约；维护时段由授权管理员设置。</li>
         <li>同一场地预约不得重叠，但允许前一笔结束时刻等于后一笔开始时刻。</li>
-        <li>续约视为相邻的新预约，每笔仍不超过 4 小时，连续使用可超过 4 小时。</li>
+        <li>续约视为相邻的新预约，每笔仍不超过 {{ maxBookingHours }} 小时，连续使用可超过 {{ maxBookingHours }} 小时。</li>
         <li>管理员可核实后辅助签到；预约已自动释放的不得补记正常签到，只能走异常申诉（C-09）。</li>
       </ul>
     </div>
@@ -47,36 +47,54 @@ import { api, errorMessage } from '../api';
 const loading = ref(false);
 const rules = ref({});
 
+function ruleNumber(key, fallback) {
+  const value = Number(rules.value[key]);
+  return Number.isFinite(value) ? value : fallback;
+}
+
+const slotMinutes = computed(() => ruleNumber('slotMinutes', 30));
+const maxBookingHours = computed(() => {
+  const minutes = ruleNumber('maxBookingMinutes', 240);
+  return Number((minutes / 60).toFixed(2));
+});
+const advanceDays = computed(() => ruleNumber('advanceDays', 1));
+const checkinGraceMinutes = computed(() => ruleNumber('checkinGraceMinutes', 15));
+const noShowLimit = computed(() => ruleNumber('noShowLimit', 3));
+const noShowWindowDays = computed(() => ruleNumber('noShowWindowDays', 30));
+const suspensionDays = computed(() => ruleNumber('suspensionDays', 7));
+const adjacentLabel = computed(() => rules.value.adjacentLabel || '允许首尾相接');
+const advanceDaysLabel = computed(() => rules.value.advanceDaysLabel || '仅可预约今日及明日');
+
 const ruleItems = computed(() => [
   {
     label: '最小预约粒度',
-    value: `${rules.value.slotMinutes || 30} 分钟`,
-    note: '开始与结束必须是 30 分钟整数倍',
+    value: `${slotMinutes.value} 分钟`,
+    note: `开始与结束必须是 ${slotMinutes.value} 分钟整数倍`,
   },
   {
     label: '单次最长时长',
-    value: `${(rules.value.maxBookingMinutes || 240) / 60} 小时`,
-    note: '续约另计，每笔仍不超过 4 小时',
+    value: `${maxBookingHours.value} 小时`,
+    note: `续约另计，每笔仍不超过 ${maxBookingHours.value} 小时`,
   },
   {
     label: '相邻时段',
-    value: rules.value.adjacentLabel || '允许首尾相接',
+    value: adjacentLabel.value,
     note: '10:00-11:00 与 11:00-12:00 可共存',
   },
   {
     label: '提前预约窗口',
-    value: `${rules.value.advanceDays || 1} 天`,
-    note: rules.value.advanceDaysLabel || '仅可预约今日及明日',
+    value: `${advanceDays.value} 天`,
+    note: advanceDaysLabel.value,
   },
   {
     label: '未签到自动释放',
-    value: `${rules.value.checkinGraceMinutes || 15} 分钟`,
+    value: `${checkinGraceMinutes.value} 分钟`,
     note: '定时任务按分钟级扫描',
   },
   {
     label: '爽约停权',
-    value: `${rules.value.noShowLimit || 3} 次 / ${rules.value.suspensionDays || 7} 天`,
-    note: rules.value.suspensionLabel || '近 30 天累计 3 次停权 7 天',
+    value: `${noShowLimit.value} 次 / ${suspensionDays.value} 天`,
+    note: `统计窗口：近 ${noShowWindowDays.value} 天`,
   },
 ]);
 
@@ -98,34 +116,71 @@ onMounted(load);
 <style scoped>
 .rule-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 1100px) {
+  .rule-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .rule-grid {
+    grid-template-columns: 1fr;
+  }
 }
 .rule-card {
-  background: #fff;
-  border-radius: 12px;
-  padding: 18px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  position: relative;
+  background: linear-gradient(160deg, #ffffff 0%, #fbfdff 100%);
+  border: 1px solid var(--zy-border);
+  border-radius: 16px;
+  padding: 20px 22px;
+  box-shadow: 0 6px 20px rgba(23, 43, 84, 0.05);
+  overflow: hidden;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.rule-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(90deg, var(--zy-primary), transparent 85%);
+  opacity: 0.85;
+}
+.rule-card:hover {
+  transform: translateY(-2px);
+  border-color: #cfdff7;
+  box-shadow: 0 12px 28px rgba(23, 43, 84, 0.09);
 }
 .rule-label {
-  color: #6b7280;
-  font-size: 14px;
+  color: var(--zy-text-2);
+  font-size: 16px;
 }
 .rule-value {
-  font-size: 23px;
+  font-size: 27px;
   font-weight: 700;
-  margin: 6px 0;
-  color: #1d4ed8;
+  margin: 8px 0;
+  color: var(--zy-primary-dark);
+  line-height: 1.25;
 }
 .rule-note {
-  color: #9ca3af;
-  font-size: 13px;
-  line-height: 1.5;
+  color: var(--zy-text-3);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.section-title {
+  margin: 0 0 14px;
+  font-size: 20px;
+  font-weight: 600;
+  color: #1a2940;
 }
 .rule-list {
   margin: 0;
-  padding-left: 20px;
-  color: #4b5563;
-  line-height: 1.9;
+  padding-left: 22px;
+  color: #4b5d78;
+  font-size: 16px;
+  line-height: 2;
 }
 </style>

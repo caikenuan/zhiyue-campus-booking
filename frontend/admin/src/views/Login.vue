@@ -84,61 +84,106 @@ async function submit() {
 
 <style scoped>
 .login-page {
+  position: relative;
   min-height: 100vh;
   display: grid;
   place-items: center;
+  overflow: hidden;
+  padding: 24px;
   background:
-    radial-gradient(circle at 15% 20%, rgba(37, 99, 235, 0.18), transparent 40%),
-    radial-gradient(circle at 85% 80%, rgba(14, 165, 233, 0.16), transparent 45%),
-    #f8fafc;
-  padding: 20px;
+    radial-gradient(720px 420px at 12% 12%, rgba(59, 130, 246, 0.16), transparent 62%),
+    radial-gradient(680px 420px at 88% 86%, rgba(14, 165, 233, 0.12), transparent 62%),
+    linear-gradient(160deg, #f8fbff 0%, #eef5fd 100%);
+}
+.login-page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(47, 111, 237, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(47, 111, 237, 0.035) 1px, transparent 1px);
+  background-size: 42px 42px;
+  mask-image: radial-gradient(circle at 50% 45%, #000 20%, transparent 78%);
+}
+.login-page::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  width: 460px;
+  height: 460px;
+  border-radius: 50%;
+  border: 1px solid rgba(47, 111, 237, 0.12);
+  box-shadow: 0 0 0 48px rgba(47, 111, 237, 0.025), 0 0 0 96px rgba(47, 111, 237, 0.015);
+  pointer-events: none;
 }
 .login-card {
-  width: min(420px, 100%);
-  background: #fff;
-  border-radius: 18px;
-  padding: 34px 32px 26px;
-  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+  position: relative;
+  z-index: 1;
+  width: min(450px, 100%);
+  background: #ffffff;
+  border: 1px solid rgba(47, 111, 237, 0.12);
+  border-radius: 22px;
+  padding: 38px 36px 30px;
+  box-shadow: 0 24px 60px rgba(30, 64, 140, 0.12), 0 2px 8px rgba(30, 64, 140, 0.05);
+}
+.login-card::before {
+  content: "";
+  position: absolute;
+  left: 32px;
+  right: 32px;
+  top: 0;
+  height: 3px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, transparent, #3b82f6, #0ea5e9, transparent);
+  opacity: 0.85;
 }
 .brand {
   text-align: center;
-  margin-bottom: 24px;
+  margin-bottom: 26px;
 }
 .logo {
-  width: 64px;
-  height: 64px;
-  margin: 0 auto 12px;
-  border-radius: 18px;
-  background: linear-gradient(135deg, #2563eb, #0ea5e9);
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 14px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #4b8df8, #2563eb);
   color: #fff;
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 700;
   display: grid;
   place-items: center;
   letter-spacing: 2px;
+  box-shadow: 0 12px 26px rgba(37, 99, 235, 0.26);
 }
 h1 {
-  font-size: 19px;
-  margin: 0 0 6px;
+  font-size: 24px;
+  margin: 0 0 8px;
+  color: #13203a;
+  letter-spacing: 0.4px;
 }
 p {
   margin: 0;
-  color: #6b7280;
-  font-size: 14px;
+  color: #64748b;
+  font-size: 15px;
 }
 .submit {
   width: 100%;
-  margin-top: 6px;
+  height: 46px;
+  margin-top: 8px;
+  font-size: 17px;
+  font-weight: 600;
 }
 .demo {
-  margin-top: 22px;
-  border-top: 1px dashed #e5e7eb;
-  padding-top: 16px;
+  margin-top: 24px;
+  border-top: 1px dashed #dfe8f3;
+  padding-top: 18px;
 }
 .demo-title {
-  font-size: 13px;
-  color: #9ca3af;
-  margin-bottom: 8px;
+  font-size: 14px;
+  color: #8b99ad;
+  margin-bottom: 10px;
 }
 .demo-row {
   width: 100%;
@@ -146,27 +191,33 @@ p {
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  border: 1px solid #e5e7eb;
-  background: #f9fafb;
-  border-radius: 8px;
-  padding: 8px 10px;
-  margin-bottom: 8px;
+  border: 1px solid #e3ebf5;
+  background: #f8fbff;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 9px;
   cursor: pointer;
-  font-size: 14px;
-  color: #374151;
+  font-size: 15px;
+  color: #33475f;
+  transition: border-color 0.18s ease, background 0.18s ease;
 }
 .demo-row:hover {
-  border-color: #93c5fd;
-  background: #eff6ff;
+  border-color: #9dbcf5;
+  background: #eef5ff;
 }
 .demo-row code {
   color: #2563eb;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 14px;
 }
 .note {
-  margin-top: 14px;
-  font-size: 13px;
-  color: #9ca3af;
-  line-height: 1.6;
+  margin-top: 16px;
+  font-size: 14px;
+  color: #94a3b8;
+  line-height: 1.7;
   text-align: center;
+}
+.note code {
+  color: #2563eb;
 }
 </style>
