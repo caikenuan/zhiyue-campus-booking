@@ -10,45 +10,53 @@
 
     <div class="stat-grid dashboard-stats">
       <div class="stat-card">
-        <div class="stat-label">今日预约</div>
+        <div class="stat-top">
+          <div class="stat-label">今日预约</div>
+          <div class="stat-icon"><el-icon><Calendar /></el-icon></div>
+        </div>
         <div class="stat-value">{{ stats.todayBookings }}</div>
         <div class="stat-hint">含待签到、已签到与已释放</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">待签到</div>
+        <div class="stat-top">
+          <div class="stat-label">待签到</div>
+          <div class="stat-icon"><el-icon><Clock /></el-icon></div>
+        </div>
         <div class="stat-value">{{ stats.pendingCheckin }}</div>
         <div class="stat-hint">今日开始、尚未签到</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">已签到（今日）</div>
+        <div class="stat-top">
+          <div class="stat-label">已签到（今日）</div>
+          <div class="stat-icon"><el-icon><CircleCheck /></el-icon></div>
+        </div>
         <div class="stat-value">{{ stats.checkedInToday }}</div>
         <div class="stat-hint">已完成扫码或辅助签到</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">今日超时释放</div>
+        <div class="stat-top">
+          <div class="stat-label">今日超时释放</div>
+          <div class="stat-icon"><el-icon><Timer /></el-icon></div>
+        </div>
         <div class="stat-value">{{ stats.releasedToday }}</div>
         <div class="stat-hint">超过 15 分钟未签到</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">待审批</div>
+        <div class="stat-top">
+          <div class="stat-label">待审批</div>
+          <div class="stat-icon"><el-icon><Tickets /></el-icon></div>
+        </div>
         <div class="stat-value">{{ stats.pendingApproval }}</div>
         <div class="stat-hint">等待管理员审核</div>
       </div>
     </div>
 
-    <div class="chart-grid">
-      <ChartCard
-        title="近 7 天预约趋势"
-        tip="每日预约量"
-        :option="dailyOption"
-        :has-data="hasDaily"
-        empty-text="近 7 天暂无预约"
-      />
-    </div>
-
-    <div class="page-card" style="margin-top: 18px">
-      <div class="page-header" style="margin-bottom: 8px">
-        <h3 class="page-title" style="font-size: 20px">最近预约</h3>
+    <div class="page-card recent-card">
+      <div class="page-header recent-head">
+        <div>
+          <h3 class="section-title">最近预约</h3>
+          <div class="section-sub">最新提交的预约记录</div>
+        </div>
         <el-button text type="primary" @click="$router.push('/bookings')">查看全部</el-button>
       </div>
       <el-table :data="recentBookings" size="small" empty-text="暂无预约">
@@ -69,16 +77,12 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { ElMessage } from 'element-plus';
-import { Refresh } from '@element-plus/icons-vue';
+import { Calendar, CircleCheck, Clock, Refresh, Tickets, Timer } from '@element-plus/icons-vue';
 import { api, errorMessage } from '../api';
 import { STATUS_LABELS, STATUS_TYPES } from '../constants';
 import { shortDateTime } from '../utils/format';
-import ChartCard from '../components/ChartCard.vue';
-
-const AXIS = { axisLine: { lineStyle: { color: '#dbe5f1' } }, axisLabel: { color: '#7b8aa0' }, axisTick: { show: false } };
-const SPLIT = { splitLine: { lineStyle: { color: '#edf2f9' } } };
 
 const loading = ref(false);
 const stats = ref({
@@ -89,40 +93,13 @@ const stats = ref({
   releasedToday: 0,
 });
 const recentBookings = ref([]);
-const charts = ref({ daily: [] });
-
-const hasDaily = computed(() => charts.value.daily.some((item) => item.count > 0));
-
-const dailyOption = computed(() => ({
-  grid: { left: 44, right: 20, top: 24, bottom: 32 },
-  tooltip: { trigger: 'axis', valueFormatter: (value) => `${value} 次` },
-  xAxis: {
-    type: 'category',
-    data: charts.value.daily.map((item) => item.date.slice(5)),
-    ...AXIS,
-  },
-  yAxis: { type: 'value', minInterval: 1, ...AXIS, ...SPLIT },
-  series: [{
-    type: 'line',
-    smooth: true,
-    symbolSize: 8,
-    data: charts.value.daily.map((item) => item.count),
-    lineStyle: { color: '#2f6fed', width: 3 },
-    itemStyle: { color: '#2f6fed' },
-    areaStyle: { color: 'rgba(47, 111, 237, 0.12)' },
-  }],
-}));
 
 async function load() {
   loading.value = true;
   try {
-    const [dashboard, chartData] = await Promise.all([
-      api.get('/admin/dashboard'),
-      api.get('/admin/stats/charts'),
-    ]);
-    stats.value = dashboard.data.stats;
-    recentBookings.value = dashboard.data.recentBookings;
-    charts.value = chartData.data;
+    const { data } = await api.get('/admin/dashboard');
+    stats.value = data.stats;
+    recentBookings.value = data.recentBookings;
   } catch (error) {
     ElMessage.error(errorMessage(error));
   } finally {
@@ -137,8 +114,22 @@ onMounted(load);
 .dashboard-stats {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
-.chart-grid {
-  margin-top: 18px;
+.recent-card {
+  margin-top: 20px;
+}
+.recent-head {
+  margin-bottom: 10px;
+}
+.section-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: #1a2940;
+}
+.section-sub {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--zy-text-3);
 }
 @media (max-width: 1200px) {
   .dashboard-stats {

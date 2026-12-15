@@ -23,24 +23,36 @@
         <span class="muted">统计 {{ items[0]?.days || 0 }} 天</span>
       </div>
 
-      <div class="stat-grid">
+      <div class="stat-grid utilization-stats">
         <div class="stat-card">
-          <div class="stat-label">预约总次数</div>
+          <div class="stat-top">
+            <div class="stat-label">预约总次数</div>
+            <div class="stat-icon"><el-icon><Tickets /></el-icon></div>
+          </div>
           <div class="stat-value">{{ totalBookings }}</div>
           <div class="stat-hint">所选日期范围内的有效预约</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">总预约时长</div>
+          <div class="stat-top">
+            <div class="stat-label">总预约时长</div>
+            <div class="stat-icon"><el-icon><Timer /></el-icon></div>
+          </div>
           <div class="stat-value">{{ totalHours }}</div>
           <div class="stat-hint">小时</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">平均利用率</div>
+          <div class="stat-top">
+            <div class="stat-label">平均利用率</div>
+            <div class="stat-icon"><el-icon><TrendCharts /></el-icon></div>
+          </div>
           <div class="stat-value">{{ averageRate }}</div>
           <div class="stat-hint">各场地利用率的平均值</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">覆盖场地</div>
+          <div class="stat-top">
+            <div class="stat-label">覆盖场地</div>
+            <div class="stat-icon"><el-icon><OfficeBuilding /></el-icon></div>
+          </div>
           <div class="stat-value">{{ items.length }}</div>
           <div class="stat-hint">场地管理员只统计自己负责的场地</div>
         </div>
@@ -88,7 +100,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { ElMessage } from 'element-plus';
-import { Refresh } from '@element-plus/icons-vue';
+import { OfficeBuilding, Refresh, Tickets, Timer, TrendCharts } from '@element-plus/icons-vue';
 import { api, errorMessage } from '../api';
 import { TYPE_LABELS } from '../constants';
 import { percent } from '../utils/format';
@@ -122,7 +134,7 @@ const averageRate = computed(() => {
 const rateOption = computed(() => {
   const rows = [...items.value].sort((a, b) => Number(a.utilizationRate) - Number(b.utilizationRate));
   return {
-    grid: { left: 118, right: 56, top: 14, bottom: 24 },
+    grid: { left: 118, right: 56, top: 16, bottom: 26 },
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (value) => `${value}%` },
     xAxis: {
       type: 'value',
@@ -140,7 +152,22 @@ const rateOption = computed(() => {
       type: 'bar',
       data: rows.map((item) => Number(((Number(item.utilizationRate) || 0) * 100).toFixed(1))),
       barWidth: 18,
-      itemStyle: { color: '#2f6fed', borderRadius: [0, 6, 6, 0] },
+      showBackground: true,
+      backgroundStyle: { color: '#f1f5fb', borderRadius: [0, 8, 8, 0] },
+      itemStyle: {
+        borderRadius: [0, 8, 8, 0],
+        color: {
+          type: 'linear',
+          x: 0,
+          y: 0,
+          x2: 1,
+          y2: 0,
+          colorStops: [
+            { offset: 0, color: '#6ea8ff' },
+            { offset: 1, color: '#2f6fed' },
+          ],
+        },
+      },
     }],
   };
 });
@@ -164,10 +191,23 @@ onMounted(load);
 </script>
 
 <style scoped>
+.utilization-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 .chart-grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 16px;
-  margin-top: 16px;
+  margin-top: 18px;
+}
+@media (max-width: 1100px) {
+  .utilization-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .utilization-stats {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
