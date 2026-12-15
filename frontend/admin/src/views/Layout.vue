@@ -120,12 +120,14 @@ function logout() {
 }
 
 .aside {
-  background: #ffffff;
-  color: #33475f;
+  background:
+    radial-gradient(260px 180px at 20% 0%, rgba(255, 255, 255, 0.14), transparent 70%),
+    linear-gradient(180deg, #1b3a8c 0%, #1e46ad 42%, #2558d6 100%);
+  color: #f2f7ff;
   display: flex;
   flex-direction: column;
-  border-right: 1px solid #e8eef7;
-  box-shadow: 4px 0 24px rgba(31, 61, 115, 0.04);
+  border-right: none;
+  box-shadow: 4px 0 24px rgba(30, 64, 175, 0.18);
 }
 
 .brand {
@@ -133,37 +135,37 @@ function logout() {
   align-items: center;
   gap: 11px;
   padding: 22px 20px 18px;
-  border-bottom: 1px solid #eef3fa;
-  background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .brand-mark {
   width: 42px;
   height: 42px;
   border-radius: 13px;
-  background: linear-gradient(135deg, #5b9aff 0%, #2f6fed 55%, #2563eb 100%);
-  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  color: #ffffff;
   font-size: 17px;
   font-weight: 700;
   letter-spacing: 1px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 18px rgba(47, 111, 237, 0.24);
+  box-shadow: 0 8px 18px rgba(15, 35, 100, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
   flex-shrink: 0;
 }
 
 .brand-name {
   font-size: 18px;
   font-weight: 700;
-  color: #16233a;
+  color: #ffffff;
   letter-spacing: 0.3px;
   white-space: nowrap;
 }
 
 .brand-sub {
   font-size: 12.5px;
-  color: #93a1b5;
+  color: rgba(224, 236, 255, 0.72);
   margin-top: 3px;
   letter-spacing: 0.2px;
   white-space: nowrap;
@@ -184,16 +186,16 @@ function logout() {
   font-size: 12.5px;
   font-weight: 600;
   letter-spacing: 1.2px;
-  color: #a3b0c4;
+  color: rgba(219, 234, 254, 0.62);
 }
 
 .menu {
   border-right: none;
   background: transparent;
   --el-menu-bg-color: transparent;
-  --el-menu-text-color: #516178;
-  --el-menu-hover-bg-color: #f4f8ff;
-  --el-menu-active-color: #2f6fed;
+  --el-menu-text-color: rgba(239, 246, 255, 0.86);
+  --el-menu-hover-bg-color: rgba(255, 255, 255, 0.1);
+  --el-menu-active-color: #1d4ed8;
   --el-menu-item-font-size: 16px;
 }
 
@@ -213,31 +215,24 @@ function logout() {
 }
 
 .menu :deep(.el-menu-item:hover) {
-  color: #2f6fed;
-  background: #f4f8ff;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .menu :deep(.el-menu-item.is-active) {
-  background: linear-gradient(90deg, #eaf2ff, #f5f9ff);
-  color: #2f6fed;
+  background: #ffffff;
+  color: #1d4ed8;
   font-weight: 600;
+  box-shadow: 0 6px 16px rgba(15, 35, 100, 0.18);
 }
 
-.menu :deep(.el-menu-item.is-active::before) {
-  content: "";
-  position: absolute;
-  left: -12px;
-  top: 10px;
-  bottom: 10px;
-  width: 3px;
-  border-radius: 0 4px 4px 0;
-  background: #2f6fed;
+.menu :deep(.el-menu-item.is-active .el-icon) {
+  color: #2563eb;
 }
 
 .aside-footer {
   padding: 14px 16px 18px;
-  border-top: 1px solid #eef3fa;
-  background: #ffffff;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .env-tag {
@@ -247,9 +242,9 @@ function logout() {
   margin-bottom: 10px;
   padding: 5px 10px;
   border-radius: 999px;
-  background: #f4f8ff;
-  border: 1px solid #e3eefb;
-  color: #5f7190;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #e8f1ff;
   font-size: 13px;
 }
 
@@ -257,8 +252,8 @@ function logout() {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #22c55e;
-  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.14);
+  background: #4ade80;
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.2);
 }
 
 .user-card {
@@ -267,18 +262,18 @@ function logout() {
   gap: 8px;
   padding: 10px;
   border-radius: 12px;
-  background: #f8fbff;
-  border: 1px solid #e9f0fa;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 .user-avatar {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #6aa5ff, #2f6fed);
-  color: #fff;
+  background: rgba(255, 255, 255, 0.92);
+  color: #1d4ed8;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -293,7 +288,7 @@ function logout() {
 .user-name {
   font-size: 15px;
   font-weight: 600;
-  color: #1a2940;
+  color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -301,15 +296,15 @@ function logout() {
 
 .user-role {
   font-size: 12.5px;
-  color: #93a1b5;
+  color: rgba(224, 236, 255, 0.7);
   margin-top: 2px;
 }
 
 .logout-btn {
   flex-shrink: 0;
-  border: 1px solid #dbe6f4;
-  background: #ffffff;
-  color: #4f617c;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: transparent;
+  color: #eef5ff;
   border-radius: 8px;
   padding: 4px 8px;
   font-size: 12.5px;
@@ -318,9 +313,9 @@ function logout() {
 }
 
 .logout-btn:hover {
-  background: #f4f8ff;
-  border-color: #b9d2f7;
-  color: #2f6fed;
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.4);
+  color: #ffffff;
 }
 
 .main {
