@@ -1,5 +1,5 @@
 <template>
-  <div v-loading="loading">
+  <div v-loading="loading" class="resources-page">
     <div class="page-header">
       <div>
         <h2 class="page-title">场地与时段</h2>
@@ -13,16 +13,16 @@
       </div>
     </div>
 
-    <div class="page-card">
-      <el-table :data="resources" size="small">
-        <el-table-column prop="id" label="ID" width="50" />
-        <el-table-column label="场地" min-width="160">
+    <div class="page-card resources-card">
+      <el-table :data="resources" size="small" class="resources-table">
+        <el-table-column prop="id" label="ID" width="44" />
+        <el-table-column label="场地" min-width="148">
           <template #default="{ row }">
             <div class="venue-name">{{ row.name }}</div>
             <div class="venue-sub">{{ row.building }} {{ row.room }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="图片" width="112">
+        <el-table-column label="图片" width="156">
           <template #default="{ row }">
             <el-image
               v-if="row.imageUrl"
@@ -30,28 +30,28 @@
               :preview-src-list="[row.imageUrl]"
               preview-teleported
               fit="cover"
-              style="width: 92px; height: 60px; border-radius: 10px; border: 1px solid #e6eef8; background: #f8fbff"
+              style="width: 128px; height: 84px; border-radius: 12px; border: 1px solid #e6eef8; background: #f8fbff"
             />
             <span v-else class="muted">—</span>
           </template>
         </el-table-column>
-        <el-table-column label="类型 / 容量" width="112">
+        <el-table-column label="类型 / 容量" width="108">
           <template #default="{ row }">
             <el-tag size="small">{{ row.typeLabel }}</el-tag>
             <div class="venue-sub">{{ row.capacity }} 人</div>
           </template>
         </el-table-column>
-        <el-table-column label="开放时间" width="118">
+        <el-table-column label="开放时间" width="126">
           <template #default="{ row }">{{ row.openFrom }} - {{ row.openTo }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="72">
+        <el-table-column label="状态" width="68">
           <template #default="{ row }">
             <el-tag :type="row.status === 'OPEN' ? 'success' : 'info'" size="small">
               {{ row.status === 'OPEN' ? '开放' : '关闭' }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="签到码" width="136">
+        <el-table-column label="签到码" width="130">
           <template #default="{ row }">
             <span v-if="row.checkinCode" class="checkin-code">{{ row.checkinCode }}</span>
             <span v-else class="muted">未设置</span>
@@ -64,7 +64,7 @@
             >签到牌</el-button>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="300" fixed="right">
+        <el-table-column label="操作" width="320" fixed="right">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="openEdit(row)">编辑</el-button>
             <el-button text type="primary" size="small" @click="openLayout(row)">座位布局</el-button>
@@ -615,16 +615,44 @@ onMounted(load);
 </script>
 
 <style scoped>
+.resources-page {
+  min-height: 100%;
+}
+.resources-page .page-header {
+  margin-bottom: 14px;
+}
+.resources-card {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 136px);
+  padding: 18px 16px;
+}
+.resources-table {
+  flex: 1;
+  font-size: 17px;
+}
+.resources-table :deep(.el-table__cell) {
+  padding: 12px 0;
+}
+.resources-table :deep(.el-button--small) {
+  font-size: 15.5px;
+  min-height: 34px;
+  padding: 4px 8px;
+}
+.resources-table :deep(.el-button + .el-button) {
+  margin-left: 4px;
+}
 .venue-name {
+  font-size: 18px;
   font-weight: 600;
   color: #17243a;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 .venue-sub {
-  margin-top: 3px;
+  margin-top: 4px;
   color: var(--zy-text-2);
-  font-size: 14.5px;
-  line-height: 1.4;
+  font-size: 15px;
+  line-height: 1.45;
 }
 .maintenance-form {
   margin-bottom: 8px;
@@ -644,7 +672,7 @@ onMounted(load);
   display: inline-block;
   margin-right: 6px;
   font-family: "JetBrains Mono", Consolas, Monaco, monospace;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: #2563eb;
 }
