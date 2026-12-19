@@ -26,6 +26,15 @@ function toDate(text) {
   return new Date(String(text).replace(' ', 'T'));
 }
 
+// 预约时间合法性判断：统一使用设备本地时间，与后端 +08:00 时区的“当前时间”比较。
+function isPastTimestamp(timestamp) {
+  return !(timestamp > Date.now());
+}
+
+function isPastDate(dateText) {
+  return String(dateText) < today();
+}
+
 function formatDateTime(date) {
   return (
     date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) +
@@ -76,7 +85,11 @@ Page({
   onLoad(options) {
     if (!ensureLogin()) return;
     const mode = options.mode === 'reschedule' ? 'reschedule' : 'create';
-    const dateText = options.date || today();
+    const requestedDate = options.date || today();
+    const dateText = isPastDate(requestedDate) ? today() : requestedDate;
+    if (options.date && isPastDate(requestedDate)) {
+      wx.showToast({ title: '不能选择已经过去的日期，已切换到今天', icon: 'none' });
+    }
     this.setData({
       mode: mode,
       bookingId: options.bookingId || null,
@@ -187,6 +200,18 @@ Page({
   // 【参数扰动】空闲时段计算在后端 services/availability.js（涉及表 maintenance_windows、bookings、
   //         booking_slots、seat_slots）；前端可选时间逻辑在本函数。
   loadAvailability(dateText, preferredStart, preferredMinutes) {
+    if (isPastDate(dateText)) {
+      wx.showToast({ title: '不能选择已经过去的日期', icon: 'none' });
+      this.setData({
+        loading: false,
+        segments: [],
+        startOptions: [],
+        durationOptions: [],
+        summary: '',
+        confirm: {},
+      });
+      return Promise.resolve();
+    }
     const that = this;
     this.setData({ loading: true, date: dateText, segments: [] });
     return get('/resources/' + this.data.resourceId + '/availability', { date: dateText })
@@ -218,20 +243,25 @@ Page({
           }
         });
 
+        // 过滤已经过去的开始时间：今天只保留当前时间之后的时段，未来日期不受影响。
+        const availableOptions = options.filter(function (item) {
+          return !isPastTimestamp(item.timestamp);
+        });
+
         let startIndex = 0;
         if (preferredStart) {
           // segmentStart 可能是完整时间（YYYY-MM-DD HH:mm:ss），这里统一取 HH:mm 比较。
           const preferredTime = preferredStart.length > 5
             ? preferredStart.slice(11, 16)
             : preferredStart;
-          const found = options.findIndex(function (item) {
+          const found = availableOptions.findIndex(function (item) {
             return item.value.slice(11, 16) === preferredTime;
           });
           if (found >= 0) startIndex = found;
         }
         that.setData({
           segments: segments,
-          startOptions: options,
+          startOptions: availableOptions,
           startIndex: startIndex,
           seatRequired: Number(data.seatCount || 0) > 0,
           selectedSeat: that.data.mode === 'reschedule' ? that.data.selectedSeat : null,
@@ -311,6 +341,10 @@ Page({
 
   setDate(event) {
     const dateText = event.currentTarget.dataset.date;
+    if (isPastDate(dateText)) {
+      wx.showToast({ title: '不能选择已经过去的日期', icon: 'none' });
+      return;
+    }
     if (dateText === this.data.date) return;
     if (this.data.mode === 'create') {
       this.setData({ selectedSeat: null });
@@ -320,6 +354,13 @@ Page({
 
   setStart(event) {
     const index = Number(event.currentTarget.dataset.index);
+    const option = this.data.startOptions[index];
+    if (!option) return;
+    if (isPastTimestamp(option.timestamp)) {
+      wx.showToast({ title: '该时段已过去，请重新选择当前时间之后的时段', icon: 'none' });
+      this.loadAvailability(this.data.date);
+      return;
+    }
     this.setData({
       startIndex: index,
       selectedSeat: this.data.mode === 'create' ? null : this.data.selectedSeat,
@@ -352,6 +393,11 @@ Page({
     const selected = this.currentSelection();
     if (!selected) {
       wx.showToast({ title: '请先选择预约时间', icon: 'none' });
+      return;
+    }
+    if (isPastTimestamp(toDate(selected.start.value).getTime())) {
+      wx.showToast({ title: '所选时间已过去，请重新选择当前时间之后的时段', icon: 'none' });
+      this.loadAvailability(this.data.date);
       return;
     }
     if (this.data.mode === 'reschedule') {
@@ -442,6 +488,12 @@ Page({
     const selected = this.currentSelection();
     if (!selected) {
       wx.showToast({ title: '请先选择预约时间', icon: 'none' });
+      return;
+    }
+    // 提交前再次校验：页面停留过久或页面参数携带了过去的日期/时段，都不能提交。
+    if (isPastDate(this.data.date) || isPastTimestamp(toDate(selected.start.value).getTime())) {
+      wx.showToast({ title: '不能预约已经过去的时段，请选择当前时间之后的时段', icon: 'none' });
+      this.loadAvailability(isPastDate(this.data.date) ? today() : this.data.date);
       return;
     }
     if (this.data.mode === 'create' && this.data.seatRequired && !this.data.selectedSeat) {

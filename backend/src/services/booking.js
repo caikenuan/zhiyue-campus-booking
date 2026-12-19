@@ -126,9 +126,14 @@ export async function validateBookingInput({ userId, resourceId, startAt, endAt 
     throw new AppError(400, ErrorCodes.DURATION_EXCEEDED, '单笔预约最长 4 小时');
   }
 
+  // 提交时再次校验（部署时区固定 Asia/Shanghai，与 db.js 的 +08:00 一致）：
+  // 先拦截过去的日期，再拦截今天已经过去的时段，开始时间必须晚于当前时间。
   const current = now();
-  if (start < current) {
-    throw new AppError(400, ErrorCodes.BOOKING_WINDOW_INVALID, '不能预约已经过去的时段');
+  if (startOfDay(start) < startOfDay(current)) {
+    throw new AppError(400, ErrorCodes.BOOKING_WINDOW_INVALID, '不能预约已经过去的日期');
+  }
+  if (start <= current) {
+    throw new AppError(400, ErrorCodes.BOOKING_WINDOW_INVALID, '不能预约已经过去的时段，请选择当前时间之后的时段');
   }
   const latestDate = addDays(startOfDay(current), RULES.advanceDays);
   if (startOfDay(start) > latestDate) {

@@ -58,7 +58,7 @@
       <view wx:if="{{candidates.length > 0}}" class="muted">{{candidates.length}} 个空闲场地</view>
     </view>
 
-    <view wx:if="{{candidates.length === 0}}" class="empty">暂时没有匹配的空位，换个时间或场地类型试试</view>
+    <view wx:if="{{candidates.length === 0}}" class="empty">{{missing.length > 0 ? '请先补充需求信息后再查询' : '暂时没有匹配的空位，换个时间或场地类型试试'}}</view>
 
     <view wx:for="{{candidates}}" wx:key="resourceId" class="candidate-card">
       <view class="candidate-thumb">

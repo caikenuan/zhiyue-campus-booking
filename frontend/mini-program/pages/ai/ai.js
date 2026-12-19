@@ -29,6 +29,7 @@ Page({
     interpretationText: '',
     sourceLabel: '',
     note: '',
+    missing: [],
     candidates: [],
   },
 
@@ -65,14 +66,16 @@ Page({
       .then(function (result) {
         const intent = result.interpretation || {};
         const type = intent.resourceType ? typeLabel(intent.resourceType) : '不限类型';
+        const area = intent.area ? ' · ' + intent.area : '';
         const interpretationText =
           dateLabel(intent.date) + ' ' + intent.startTime + ' · ' +
-          durationText(intent.durationMinutes) + ' · ' + intent.people + ' 人 · ' + type;
+          durationText(intent.durationMinutes) + ' · ' + intent.people + ' 人 · ' + type + area;
         that.setData({
           loaded: true,
           interpretationText: interpretationText,
           sourceLabel: result.source === 'llm' ? '大模型解析' : '规则解析',
           note: result.note || '',
+          missing: result.missing || [],
           candidates: withVenueImages(result.candidates || []).map(function (item) {
             return Object.assign({}, item, {
               timeText: item.startTime + ' - ' + item.endTime,
