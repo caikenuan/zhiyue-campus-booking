@@ -9,7 +9,7 @@
     </div>
 
     <div class="stat-grid dashboard-stats">
-      <div class="stat-card">
+      <div class="stat-card clickable" role="button" tabindex="0" @click="goBookings({ date: today })" @keyup.enter="goBookings({ date: today })">
         <div class="stat-top">
           <div class="stat-label">今日预约</div>
           <div class="stat-icon"><el-icon><Calendar /></el-icon></div>
@@ -17,7 +17,7 @@
         <div class="stat-value">{{ stats.todayBookings }}</div>
         <div class="stat-hint">含待签到、已签到与已释放</div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card clickable" role="button" tabindex="0" @click="goBookings({ status: 'PENDING', date: today })" @keyup.enter="goBookings({ status: 'PENDING', date: today })">
         <div class="stat-top">
           <div class="stat-label">待签到</div>
           <div class="stat-icon"><el-icon><Clock /></el-icon></div>
@@ -25,7 +25,7 @@
         <div class="stat-value">{{ stats.pendingCheckin }}</div>
         <div class="stat-hint">今日开始、尚未签到</div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card clickable" role="button" tabindex="0" @click="goBookings({ status: 'CHECKED_IN', date: today })" @keyup.enter="goBookings({ status: 'CHECKED_IN', date: today })">
         <div class="stat-top">
           <div class="stat-label">已签到（今日）</div>
           <div class="stat-icon"><el-icon><CircleCheck /></el-icon></div>
@@ -33,7 +33,7 @@
         <div class="stat-value">{{ stats.checkedInToday }}</div>
         <div class="stat-hint">已完成扫码或辅助签到</div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card clickable" role="button" tabindex="0" @click="goBookings({ status: 'RELEASED' })" @keyup.enter="goBookings({ status: 'RELEASED' })">
         <div class="stat-top">
           <div class="stat-label">今日超时释放</div>
           <div class="stat-icon"><el-icon><Timer /></el-icon></div>
@@ -41,7 +41,7 @@
         <div class="stat-value">{{ stats.releasedToday }}</div>
         <div class="stat-hint">超过 15 分钟未签到</div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card clickable" role="button" tabindex="0" @click="goBookings({ status: 'PENDING_APPROVAL' })" @keyup.enter="goBookings({ status: 'PENDING_APPROVAL' })">
         <div class="stat-top">
           <div class="stat-label">待审批</div>
           <div class="stat-icon"><el-icon><Tickets /></el-icon></div>
@@ -95,6 +95,7 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { Calendar, CircleCheck, Clock, Refresh, Tickets, Timer } from '@element-plus/icons-vue';
 import { api, errorMessage } from '../api';
@@ -106,6 +107,7 @@ const TYPE_COLORS = ['#2f6fed', '#22c55e', '#f59e0b', '#8b5cf6', '#06b6d4'];
 const AXIS = { axisLine: { lineStyle: { color: '#dbe5f1' } }, axisLabel: { color: '#7b8aa0' }, axisTick: { show: false } };
 const SPLIT = { splitLine: { lineStyle: { color: '#edf2f9' } } };
 
+const router = useRouter();
 const loading = ref(false);
 const stats = ref({
   todayBookings: 0,
@@ -193,6 +195,13 @@ const typeOption = computed(() => ({
   }],
 }));
 
+const now = new Date();
+const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+function goBookings(query) {
+  router.push({ path: '/bookings', query });
+}
+
 async function load() {
   loading.value = true;
   try {
@@ -216,6 +225,13 @@ onMounted(load);
 <style scoped>
 .dashboard-stats {
   grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.clickable {
+  cursor: pointer;
+}
+.clickable:focus-visible {
+  outline: 2px solid #2f6fed;
+  outline-offset: 2px;
 }
 .chart-grid {
   display: grid;
