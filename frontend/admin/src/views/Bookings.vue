@@ -3,7 +3,7 @@
     <div class="page-header">
       <div>
         <h2 class="page-title">预约审批</h2>
-        <div class="page-subtitle">按日期、场地、用户、状态筛选；支持详情、审批与辅助签到</div>
+        <div class="page-subtitle">按日期、场地、用户、状态筛选；待签到预约可随时由管理员辅助签到</div>
       </div>
       <el-button :icon="Refresh" @click="load">刷新</el-button>
     </div>
@@ -61,12 +61,10 @@
             <el-tag :type="STATUS_TYPES[row.status]" size="small">{{ STATUS_LABELS[row.status] }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="248" fixed="right">
+        <el-table-column label="操作" width="280" fixed="right">
           <template #default="{ row }">
-            <el-button text type="primary" size="small" @click="showDetail(row)">详情</el-button>
             <el-button
-              v-if="row.status === 'PENDING' && withinCheckinWindow(row)"
-              text
+              v-if="row.status === 'PENDING'"
               type="warning"
               size="small"
               @click="assistedCheckin(row)"
@@ -75,6 +73,7 @@
               <el-button text type="success" size="small" @click="review(row, 'APPROVE')">通过</el-button>
               <el-button text type="danger" size="small" @click="review(row, 'REJECT')">驳回</el-button>
             </template>
+            <el-button text type="primary" size="small" @click="showDetail(row)">详情</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -127,9 +126,8 @@
 
         <div class="drawer-actions">
           <el-button
-            v-if="current.status === 'PENDING' && withinCheckinWindow(current)"
+            v-if="current.status === 'PENDING'"
             type="warning"
-            plain
             size="small"
             @click="assistedCheckin(current)"
           >辅助签到</el-button>
@@ -144,17 +142,24 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Refresh } from '@element-plus/icons-vue';
 import { api, errorMessage } from '../api';
 import { STATUS_LABELS, STATUS_TYPES } from '../constants';
 import { shortDateTime } from '../utils/format';
 
+const route = useRoute();
 const loading = ref(false);
 const bookings = ref([]);
 const resources = ref([]);
-const filters = reactive({ status: '', resourceId: '', date: '', keyword: '' });
+const filters = reactive({
+  status: typeof route.query.status === 'string' ? route.query.status : '',
+  resourceId: '',
+  date: typeof route.query.date === 'string' ? route.query.date : '',
+  keyword: '',
+});
 const page = ref(1);
 const pageSize = ref(20);
 const detailVisible = ref(false);
@@ -221,13 +226,6 @@ function showDetail(row) {
   detailVisible.value = true;
 }
 
-function withinCheckinWindow(row) {
-  if (row.status !== 'PENDING') return false;
-  const start = new Date(row.startAt.replace(' ', 'T')).getTime();
-  const now = Date.now();
-  return now >= start && now <= start + 15 * 60 * 1000;
-}
-
 async function assistedCheckin(row) {
   try {
     await ElMessageBox.confirm(
@@ -264,6 +262,14 @@ async function review(row, decision) {
     if (error !== 'cancel' && error !== 'close') ElMessage.error(errorMessage(error));
   }
 }
+
+watch(() => route.query, (query) => {
+  filters.status = typeof query.status === 'string' ? query.status : '';
+  filters.date = typeof query.date === 'string' ? query.date : '';
+  filters.resourceId = '';
+  filters.keyword = '';
+  reload();
+});
 
 onMounted(() => {
   loadResources();

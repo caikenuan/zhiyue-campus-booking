@@ -600,14 +600,18 @@ export async function checkIn(actor, { bookingId, qrToken, method = 'QR', photoU
     throw new AppError(409, ErrorCodes.INVALID_STATE, '当前预约状态不能签到');
   }
 
-  const start = parseDateTime(row.start_at);
-  const current = now();
-  if (current < start) {
-    throw new AppError(409, ErrorCodes.INVALID_STATE, '尚未到预约开始时间');
-  }
-  const deadline = addMinutes(start, RULES.checkinGraceMinutes);
-  if (current > deadline) {
-    throw new AppError(409, ErrorCodes.CHECKIN_EXPIRED, '已超过开始后 15 分钟，签到窗口已关闭');
+  // 学生扫码/自助签到必须落在“开始后 15 分钟内”的时间窗；
+  // 管理员辅助签到不限时间，只要预约仍处于待签到状态即可随时补签。
+  if (method !== 'ASSISTED') {
+    const start = parseDateTime(row.start_at);
+    const current = now();
+    if (current < start) {
+      throw new AppError(409, ErrorCodes.INVALID_STATE, '尚未到预约开始时间');
+    }
+    const deadline = addMinutes(start, RULES.checkinGraceMinutes);
+    if (current > deadline) {
+      throw new AppError(409, ErrorCodes.CHECKIN_EXPIRED, '已超过开始后 15 分钟，签到窗口已关闭');
+    }
   }
 
   await withTransaction(async (connection) => {

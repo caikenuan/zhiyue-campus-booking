@@ -304,7 +304,7 @@ test('学院管理员可访问仪表盘和规则', async () => {
   assert.equal(rules.data.rules.slotMinutes, 30);
 });
 
-test('场地管理员可对本场地预约辅助签到（未开始则拒绝）', async () => {
+test('场地管理员可对本场地预约随时辅助签到（未开始也可签）', async () => {
   const booking = await api('/bookings/1', { token: managerToken });
   assert.equal(booking.status, 200);
   // 详情必须始终返回签到照片字段（未签到时为 null），否则小程序无法展示照片。
@@ -316,8 +316,8 @@ test('场地管理员可对本场地预约辅助签到（未开始则拒绝）',
     token: managerToken,
     body: {},
   });
-  assert.equal(result.status, 409);
-  assert.ok(['INVALID_STATE', 'CHECKIN_EXPIRED'].includes(result.data.error.code));
+  assert.equal(result.status, 200);
+  assert.equal(result.data.booking.status, 'CHECKED_IN');
 });
 
 test('信用分摘要包含规则参数', async () => {

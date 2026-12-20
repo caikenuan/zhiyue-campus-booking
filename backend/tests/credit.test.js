@@ -590,13 +590,13 @@ test('E-02 开始后 15 分钟内管理员辅助签到，写入 checkins 与操�
   );
 });
 
-test('E-01 开始前管理员辅助签到返回 409 INVALID_STATE', async () => {
+test('E-01 开始前管理员也可辅助签到（不限签到时间窗）', async () => {
   const { status, data } = await api(
     `/admin/bookings/${bookings.assistBeforeStart}/assisted-checkin`,
     { method: 'POST', token: managerToken, body: {} },
   );
-  assert.equal(status, 409);
-  assert.equal(data.error.code, 'INVALID_STATE');
+  assert.equal(status, 200);
+  assert.equal(data.booking.status, 'CHECKED_IN');
 });
 
 test('E-04 管理端预约审批：通过后回到 PENDING，驳回释放时段', async () => {
